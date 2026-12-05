@@ -5,10 +5,10 @@ version = "0.0.0"
 source = "src"
 
 import {
-  "moonbitstack/moontel@0.1.0",
-  "moonbitstack/moonasgi@0.10.6",
-  "moonbitstack/mooncat@0.19.5",
-  "moonbitstack/moonfetch@0.1.5",
-  "moonbitstack/moonseed@0.1.1",
-  "moonbitlang/async@0.22.5",
+  "moonbitstack/moontel@0.2.3",
+  "moonbitstack/moonasgi@0.11.4",
+  "moonbitstack/mooncat@0.21.3",
+  "moonbitstack/moonfetch@0.2.2",
+  "moonbitstack/moonseed@0.2.2",
+  "moonbitlang/async@0.22.11",
 }

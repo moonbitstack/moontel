@@ -10,6 +10,5 @@ import {
   "moonbitstack/moonast/gen",
   "moonbitstack/moonast/cli",
   "moonbitlang/parser/attribute",
-  "moonbitlang/async",
   "moonbitlang/core/env",
 }

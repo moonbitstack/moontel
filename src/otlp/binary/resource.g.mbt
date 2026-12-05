@@ -145,7 +145,7 @@ pub impl @reflect.Message for Resource with fn descriptor(self) -> @reflect.Mess
 ///|
 pub impl @reflect.Message for Resource with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  resource_type
+  ResourceType::new() as &@reflect.MessageType
 }
 
 ///|

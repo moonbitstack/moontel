@@ -13,3 +13,9 @@ import {
   "moonbitlang/core/json",
   "moonbitlang/async",
 }
+
+// Work around upstream moonc v1.0.0-rc1 + moonbitlang/async@0.22.11 wasm-gc scheduler global type mismatch.
+
+options(
+  targets: { "exporter_wbtest.mbt": [ "native", "wasm", "js" ] },
+)

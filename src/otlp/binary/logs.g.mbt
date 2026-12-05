@@ -356,7 +356,7 @@ pub impl @reflect.Message for LogsData with fn descriptor(self) -> @reflect.Mess
 ///|
 pub impl @reflect.Message for LogsData with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  logsData_type
+  LogsDataType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -580,7 +580,7 @@ pub impl @reflect.Message for ResourceLogs with fn descriptor(self) -> @reflect.
 ///|
 pub impl @reflect.Message for ResourceLogs with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  resourceLogs_type
+  ResourceLogsType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -825,7 +825,7 @@ pub impl @reflect.Message for ScopeLogs with fn descriptor(self) -> @reflect.Mes
 ///|
 pub impl @reflect.Message for ScopeLogs with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  scopeLogs_type
+  ScopeLogsType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1174,7 +1174,7 @@ pub impl @reflect.Message for LogRecord with fn descriptor(self) -> @reflect.Mes
 ///|
 pub impl @reflect.Message for LogRecord with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  logRecord_type
+  LogRecordType::new() as &@reflect.MessageType
 }
 
 ///|

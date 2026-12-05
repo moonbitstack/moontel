@@ -169,7 +169,7 @@ pub impl @reflect.Message for ExportTraceServiceRequest with fn descriptor(self)
 ///|
 pub impl @reflect.Message for ExportTraceServiceRequest with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exportTraceServiceRequest_type
+  ExportTraceServiceRequestType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -372,7 +372,7 @@ pub impl @reflect.Message for ExportTraceServiceResponse with fn descriptor(self
 ///|
 pub impl @reflect.Message for ExportTraceServiceResponse with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exportTraceServiceResponse_type
+  ExportTraceServiceResponseType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -592,7 +592,7 @@ pub impl @reflect.Message for ExportTracePartialSuccess with fn descriptor(self)
 ///|
 pub impl @reflect.Message for ExportTracePartialSuccess with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exportTracePartialSuccess_type
+  ExportTracePartialSuccessType::new() as &@reflect.MessageType
 }
 
 ///|

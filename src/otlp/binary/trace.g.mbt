@@ -335,7 +335,7 @@ pub impl @reflect.Message for TracesData with fn descriptor(self) -> @reflect.Me
 ///|
 pub impl @reflect.Message for TracesData with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  tracesData_type
+  TracesDataType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -559,7 +559,7 @@ pub impl @reflect.Message for ResourceSpans with fn descriptor(self) -> @reflect
 ///|
 pub impl @reflect.Message for ResourceSpans with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  resourceSpans_type
+  ResourceSpansType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -804,7 +804,7 @@ pub impl @reflect.Message for ScopeSpans with fn descriptor(self) -> @reflect.Me
 ///|
 pub impl @reflect.Message for ScopeSpans with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  scopeSpans_type
+  ScopeSpansType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1208,7 +1208,7 @@ pub impl @reflect.Message for Span with fn descriptor(self) -> @reflect.MessageD
 ///|
 pub impl @reflect.Message for Span with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  span_type
+  SpanType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1531,7 +1531,7 @@ pub impl @reflect.Message for Span_Event with fn descriptor(self) -> @reflect.Me
 ///|
 pub impl @reflect.Message for Span_Event with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  span_Event_type
+  Span_EventType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1792,7 +1792,7 @@ pub impl @reflect.Message for Span_Link with fn descriptor(self) -> @reflect.Mes
 ///|
 pub impl @reflect.Message for Span_Link with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  span_Link_type
+  Span_LinkType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -2012,7 +2012,7 @@ pub impl @reflect.Message for Status with fn descriptor(self) -> @reflect.Messag
 ///|
 pub impl @reflect.Message for Status with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  status_type
+  StatusType::new() as &@reflect.MessageType
 }
 
 ///|

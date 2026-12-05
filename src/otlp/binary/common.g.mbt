@@ -401,7 +401,7 @@ pub impl @reflect.Message for AnyValue with fn descriptor(self) -> @reflect.Mess
 ///|
 pub impl @reflect.Message for AnyValue with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  anyValue_type
+  AnyValueType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -674,7 +674,7 @@ pub impl @reflect.Message for ArrayValue with fn descriptor(self) -> @reflect.Me
 ///|
 pub impl @reflect.Message for ArrayValue with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  arrayValue_type
+  ArrayValueType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -861,7 +861,7 @@ pub impl @reflect.Message for KeyValueList with fn descriptor(self) -> @reflect.
 ///|
 pub impl @reflect.Message for KeyValueList with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  keyValueList_type
+  KeyValueListType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1090,7 +1090,7 @@ pub impl @reflect.Message for KeyValue with fn descriptor(self) -> @reflect.Mess
 ///|
 pub impl @reflect.Message for KeyValue with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  keyValue_type
+  KeyValueType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1337,7 +1337,7 @@ pub impl @reflect.Message for InstrumentationScope with fn descriptor(self) -> @
 ///|
 pub impl @reflect.Message for InstrumentationScope with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  instrumentationScope_type
+  InstrumentationScopeType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1567,7 +1567,7 @@ pub impl @reflect.Message for EntityRef with fn descriptor(self) -> @reflect.Mes
 ///|
 pub impl @reflect.Message for EntityRef with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  entityRef_type
+  EntityRefType::new() as &@reflect.MessageType
 }
 
 ///|

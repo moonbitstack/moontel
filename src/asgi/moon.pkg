@@ -16,3 +16,11 @@ import {
 import {
   "moonbitlang/async",
 } for "wbtest"
+
+// Work around upstream moonc v1.0.0-rc1 + moonbitlang/async@0.22.11 wasm-gc scheduler global type mismatch.
+
+warnings = "-unused_package"
+
+options(
+  targets: { "tracing_wbtest.mbt": [ "native", "wasm", "js" ] },
+)

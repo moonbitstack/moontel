@@ -9,7 +9,6 @@ import {
   "moonbitstack/moonproto/desc",
   "moonbitstack/moonproto/gen",
   "moonbitstack/moonproto/parser",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/env",
 }

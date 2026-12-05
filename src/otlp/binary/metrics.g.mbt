@@ -555,7 +555,7 @@ pub impl @reflect.Message for MetricsData with fn descriptor(self) -> @reflect.M
 ///|
 pub impl @reflect.Message for MetricsData with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  metricsData_type
+  MetricsDataType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -779,7 +779,7 @@ pub impl @reflect.Message for ResourceMetrics with fn descriptor(self) -> @refle
 ///|
 pub impl @reflect.Message for ResourceMetrics with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  resourceMetrics_type
+  ResourceMetricsType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1024,7 +1024,7 @@ pub impl @reflect.Message for ScopeMetrics with fn descriptor(self) -> @reflect.
 ///|
 pub impl @reflect.Message for ScopeMetrics with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  scopeMetrics_type
+  ScopeMetricsType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1403,7 +1403,7 @@ pub impl @reflect.Message for Metric with fn descriptor(self) -> @reflect.Messag
 ///|
 pub impl @reflect.Message for Metric with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  metric_type
+  MetricType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1712,7 +1712,7 @@ pub impl @reflect.Message for Gauge with fn descriptor(self) -> @reflect.Message
 ///|
 pub impl @reflect.Message for Gauge with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  gauge_type
+  GaugeType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -1925,7 +1925,7 @@ pub impl @reflect.Message for Sum with fn descriptor(self) -> @reflect.MessageDe
 ///|
 pub impl @reflect.Message for Sum with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  sum_type
+  SumType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -2131,7 +2131,7 @@ pub impl @reflect.Message for Histogram with fn descriptor(self) -> @reflect.Mes
 ///|
 pub impl @reflect.Message for Histogram with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  histogram_type
+  HistogramType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -2334,7 +2334,7 @@ pub impl @reflect.Message for ExponentialHistogram with fn descriptor(self) -> @
 ///|
 pub impl @reflect.Message for ExponentialHistogram with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exponentialHistogram_type
+  ExponentialHistogramType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -2524,7 +2524,7 @@ pub impl @reflect.Message for Summary with fn descriptor(self) -> @reflect.Messa
 ///|
 pub impl @reflect.Message for Summary with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  summary_type
+  SummaryType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -2811,7 +2811,7 @@ pub impl @reflect.Message for NumberDataPoint with fn descriptor(self) -> @refle
 ///|
 pub impl @reflect.Message for NumberDataPoint with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  numberDataPoint_type
+  NumberDataPointType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -3151,7 +3151,7 @@ pub impl @reflect.Message for HistogramDataPoint with fn descriptor(self) -> @re
 ///|
 pub impl @reflect.Message for HistogramDataPoint with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  histogramDataPoint_type
+  HistogramDataPointType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -3563,7 +3563,7 @@ pub impl @reflect.Message for ExponentialHistogramDataPoint with fn descriptor(s
 ///|
 pub impl @reflect.Message for ExponentialHistogramDataPoint with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exponentialHistogramDataPoint_type
+  ExponentialHistogramDataPointType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -3832,7 +3832,7 @@ pub impl @reflect.Message for ExponentialHistogramDataPoint_Buckets with fn desc
 ///|
 pub impl @reflect.Message for ExponentialHistogramDataPoint_Buckets with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exponentialHistogramDataPoint_Buckets_type
+  ExponentialHistogramDataPoint_BucketsType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -4095,7 +4095,7 @@ pub impl @reflect.Message for SummaryDataPoint with fn descriptor(self) -> @refl
 ///|
 pub impl @reflect.Message for SummaryDataPoint with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  summaryDataPoint_type
+  SummaryDataPointType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -4318,7 +4318,7 @@ pub impl @reflect.Message for SummaryDataPoint_ValueAtQuantile with fn descripto
 ///|
 pub impl @reflect.Message for SummaryDataPoint_ValueAtQuantile with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  summaryDataPoint_ValueAtQuantile_type
+  SummaryDataPoint_ValueAtQuantileType::new() as &@reflect.MessageType
 }
 
 ///|
@@ -4600,7 +4600,7 @@ pub impl @reflect.Message for Exemplar with fn descriptor(self) -> @reflect.Mess
 ///|
 pub impl @reflect.Message for Exemplar with fn message_type(self) -> &@reflect.MessageType {
   let _ = self
-  exemplar_type
+  ExemplarType::new() as &@reflect.MessageType
 }
 
 ///|
