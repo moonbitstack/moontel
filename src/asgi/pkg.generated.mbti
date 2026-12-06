@@ -2,7 +2,7 @@
 package "moonbitstack/moontel/asgi"
 
 import {
-  "moonbitstack/moonasgi/mid",
+  "moonbitstack/moonasgi-mid",
   "moonbitstack/moonasgi/spec",
   "moonbitstack/moontel/trace",
 }
@@ -22,7 +22,7 @@ pub(all) struct Tracing {
 }
 pub fn Tracing::new(tracer~ : @trace.Tracer, now~ : () -> Int64, name? : (String, String) -> String, baggage? : Bool, ignore? : Array[String]) -> Self
 pub fn Tracing::wrap(Self, async (@spec.Scope, async () -> @spec.Event, async (@spec.Event) -> Unit) -> Unit) -> async (@spec.Scope, async () -> @spec.Event, async (@spec.Event) -> Unit) -> Unit
-pub impl @mid.Layer for Tracing
+pub impl @moonasgi-mid.Layer for Tracing
 
 // Type aliases
 

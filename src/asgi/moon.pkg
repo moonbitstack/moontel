@@ -6,7 +6,7 @@ import {
   "moonbitstack/moontel/trace",
   "moonbitstack/moontel/propagate",
   "moonbitstack/moonasgi/spec",
-  "moonbitstack/moonasgi/mid",
+  "moonbitstack/moonasgi-mid" @mid,
 }
 
 // The middleware's shape is framework-neutral: it implements `@mid.Layer` and uses

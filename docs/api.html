@@ -1421,7 +1421,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Tracing</code></span>
-    <span class="api-meta">@mid.Layer</span>
+    <span class="api-meta">@moonasgi-mid.Layer</span>
   </div>
   <div class="api-doc"><p>One server span per HTTP request, joined to the trace the request arrived with.</p>
 <p>The layer does three things and no more: it reads <code>traceparent</code> and <code>baggage</code> off the request, it opens a span of kind <code>Server</code> as a child of what it read, and it writes the resulting context back on the response. A request that carried no context starts a trace; one that carried a broken context also starts a trace, because refusing the request over a header would be worse than a missing link in the trace.</p>
