@@ -277,3 +277,8 @@ the program is inside when the call site does not pass `context?`.
 - A view that asks for a distribution of an observed instrument is ignored, and the
   instrument keeps its own aggregation: a callback states values, and bucketing an
   aggregate measures nothing.
+
+
+## Formal invariants & testing
+
+`moonbitstack/moontel/laws` verifies trace sampling permille clamping (`clamp_sample_permille`), deterministic bucket sampling (`should_sample`), and attribute limit bounds (`clamp_attr_count`) with `moon prove src/laws`. Pair with `@moontest` for deterministic span/metric assertions.
