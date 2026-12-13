@@ -6,6 +6,7 @@
 import {
   "moonbitstack/moontel/trace",
   "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moonurl",
 }
 
 import {

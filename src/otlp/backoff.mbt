@@ -55,20 +55,16 @@ pub fn Backoff::delay(
   attempt : Int32,
   rand : (Int32) -> Bytes,
 ) -> Int64 {
-  let ceiling = self.maximum.to_double()
-  let mut wait = self.initial.to_double()
-  let mut step = 1
-  while step < attempt && wait < ceiling {
-    wait = wait * self.multiplier
-    step = step + 1
-  }
-  if wait > ceiling {
-    wait = ceiling
-  }
-  let spread = wait * self.jitter
+  let policy = @moonward.Backoff::new(
+    base=@moondate.Span::new(millis=self.initial),
+    factor=self.multiplier,
+    cap=@moondate.Span::new(millis=self.maximum),
+    jitter=@moonward.Jitter::Spread(self.jitter),
+  )
+  let n = if attempt < 1 { 1 } else { attempt }
   let bytes = rand(4)
   if bytes.length() != 4 {
-    return wait.to_int64()
+    return policy.ceiling(n).nanos / 1_000_000L
   }
   let mut bits : UInt64 = 0UL
   for byte in bytes {
@@ -77,9 +73,7 @@ pub fn Backoff::delay(
   // An interval of four octets over the whole of `UInt64`'s range, so the jitter
   // is uniform over `wait ± spread` rather than always late or always early.
   let fraction = bits.to_double() / 4294967296.0
-  let low = wait - spread
-  let high = wait + spread
-  let jittered = (low + (high - low) * fraction).to_int64()
+  let jittered = policy.delay(n, random=fraction).nanos / 1_000_000L
   // The maximum is a bound, not a starting point: a jittered wait that would
   // overrun it is the bound.
   if jittered > self.maximum {

@@ -363,43 +363,7 @@ fn is_baggage_octet(c : Int32) -> Bool {
 /// arrived as. A sequence that does not decode to UTF-8 becomes `U+FFFD`, which is
 /// what W3C Baggage §3.2.2.2 asks for rather than refusing the header.
 fn percent_decode(text : StringView) -> String {
-  let raw = @utf8.encode(text)
-  let out : Array[Byte] = []
-  let n = raw.length()
-  let mut i = 0
-  while i < n {
-    let byte = raw[i]
-    if byte == b'%' && i + 2 < n {
-      let high = hex_value(raw[i + 1])
-      let low = hex_value(raw[i + 2])
-      match (high, low) {
-        (Some(high), Some(low)) => {
-          out.push(((high << 4) | low).to_byte())
-          i = i + 3
-          continue
-        }
-        _ => ()
-      }
-    }
-    out.push(byte)
-    i = i + 1
-  }
-  @utf8.decode_lossy(Bytes::from_array(out))
-}
-
-///|
-/// One hexadecimal digit of either case, or `None`.
-fn hex_value(byte : Byte) -> Int32? {
-  let c = byte.to_int()
-  if c >= 0x30 && c <= 0x39 {
-    Some(c - 0x30)
-  } else if c >= 0x41 && c <= 0x46 {
-    Some(c - 0x41 + 10)
-  } else if c >= 0x61 && c <= 0x66 {
-    Some(c - 0x61 + 10)
-  } else {
-    None
-  }
+  @moonurl.unescape_text(text)
 }
 
 ///|

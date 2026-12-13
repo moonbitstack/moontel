@@ -9,6 +9,8 @@ import {
   "moonbitstack/moontel/log",
   "moonbitstack/moonbase/base16",
   "moonbitstack/moonjson",
+  "moonbitstack/moonward",
+  "moonbitstack/moondate",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
   "moonbitlang/async",
