@@ -20,3 +20,7 @@ import {
   "moonbitstack/moonbase/base16",
   "moonbitlang/core/json",
 } for "wbtest"
+
+import {
+  "moonbitstack/moontest",
+} for "test"
