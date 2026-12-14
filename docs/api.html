@@ -1182,6 +1182,12 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
   </div>
   <div class="api-doc"><p>The list-members W3C Baggage §3.2.1.3 requires a platform to propagate: a header of 64 members or fewer must survive the hop whole.</p></div>
 </article>
+<article class="api-entry" id="propagate-composite_propagator" data-name="composite_propagator">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">composite_propagator</code><code class="api-sig">(Array[&amp;Propagator]) -&gt; CompositePropagator</code></span>
+  </div>
+</article>
 <article class="api-entry" id="propagate-empty_baggage" data-name="empty_baggage">
   <div class="api-line">
     <span class="api-kind">let</span>
@@ -1247,6 +1253,13 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">tracestate_header</code><code class="api-sig">: String</code></span>
   </div>
   <div class="api-doc"><p>The header <code>tracestate</code> travels in (W3C Trace Context §3.3.1).</p></div>
+</article>
+<article class="api-entry" id="propagate-w3c_propagator" data-name="w3c_propagator">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">w3c_propagator</code><code class="api-sig">: W3cPropagator</code></span>
+  </div>
+  <div class="api-doc"><p>Built-in W3C <code>traceparent</code> / <code>tracestate</code> / <code>baggage</code> propagator.</p></div>
 </article>
 </div>
 <div class="api-group">
@@ -1320,6 +1333,20 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
   </div>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
+<article class="api-entry api-type" id="propagate-CompositePropagator" data-name="CompositePropagator">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">CompositePropagator</code></span>
+    <span class="api-meta">Propagator</span>
+  </div>
+  <div class="api-doc"><p>Composes multiple <a href="#propagate-Propagator"><code>Propagator</code></a>s in order (<a href="#propagate-extract"><code>extract</code></a> keeps first non-empty context and merges baggage; <a href="#propagate-inject"><code>inject</code></a> writes every propagator's fields).</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>propagators</dt>
+      <dd>Array[&amp;Propagator]</dd>
+    </div>
+  </dl>
+</article>
 <article class="api-entry api-type" id="propagate-Extracted" data-name="Extracted">
   <div class="api-line">
     <span class="api-kind">struct</span>
@@ -1384,6 +1411,50 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     </div>
   </dl>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="propagate-W3cPropagator" data-name="W3cPropagator">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">W3cPropagator</code></span>
+    <span class="api-meta">Propagator</span>
+  </div>
+  <div class="api-doc"><p>Built-in W3C <code>traceparent</code> / <code>tracestate</code> / <code>baggage</code> propagator.</p></div>
+</article>
+</div>
+<div class="api-group">
+  <h3 class="api-group-title">Traits</h3>
+<article class="api-entry api-type" id="propagate-Propagator" data-name="Propagator">
+  <div class="api-line">
+    <span class="api-kind">trait</span>
+    <span class="api-call"><code class="api-name">Propagator</code></span>
+  </div>
+  <div class="api-doc"><p>Open contract for extracting and injecting distributed trace context and baggage across carrier headers (W3C Trace Context, B3, or custom propagators).</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="propagate-Propagator-fields" data-name="Propagator::fields">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Propagator::fields</code><code class="api-sig">(Self) -&gt; Array[String]</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="propagate-Propagator-extract" data-name="Propagator::extract">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Propagator::extract</code><code class="api-sig">(Self, Array[(String, String)]) -&gt; Extracted</code></span>
+  </div>
+  <div class="api-doc"><p>Read the propagation headers out of <code>headers</code>, which is the shape both an ASGI scope and an outgoing request carry.</p>
+<p>Header names are matched without regard to case; a value is taken as it is, with the whitespace around it dropped.</p>
+<p>Two <code>traceparent</code> headers refuse each other: the specification says a request with more than one is invalid, and picking one of the two would be guessing which proxy wrote the one that matters. Several <code>tracestate</code> or <code>baggage</code> headers are combined in order, as RFC 7230 allows a field to be split across lines.</p>
+<p>A header that does not parse leaves that field empty and the rest intact: a mangled <code>tracestate</code> must not cost a hop the trace, and a mangled <code>baggage</code> must not cost it the trace either.</p></div>
+</article>
+<article class="api-entry api-method" id="propagate-Propagator-inject" data-name="Propagator::inject">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Propagator::inject</code><code class="api-sig">(Self, Array[(String, String)], Extracted) -&gt; Array[(String, String)]</code></span>
+  </div>
+  <div class="api-doc"><p>Put <code>extracted</code> back into <code>headers</code>: the propagation headers already there are removed and rewritten from the context and the bag, and everything else is left exactly as it was.</p>
+<p>Rewriting rather than appending is what makes this safe to call on a request that already carried a context — the one from the sender must not survive next to the one this hop decided on.</p></div>
+</article>
+  </div>
 </article>
 </div>
 <!-- END propagate -->

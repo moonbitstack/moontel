@@ -42,13 +42,17 @@ pub using @trace {
 ///|
 /// W3C Trace Context and W3C Baggage on the wire.
 pub using @propagate {
+  trait Propagator,
   type Baggage,
+  type CompositePropagator,
   type Extracted,
   type Member,
   type Property,
+  type W3cPropagator,
   baggage_byte_limit,
   baggage_header,
   baggage_member_limit,
+  composite_propagator,
   empty_baggage,
   extract,
   inject,
@@ -57,6 +61,7 @@ pub using @propagate {
   parse_tracestate,
   traceparent_header,
   tracestate_header,
+  w3c_propagator,
 }
 
 ///|

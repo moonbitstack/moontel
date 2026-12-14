@@ -18,6 +18,8 @@ pub let baggage_header : String
 
 pub let baggage_member_limit : Int32
 
+pub fn composite_propagator(Array[&@propagate.Propagator]) -> @propagate.CompositePropagator
+
 pub let default_buckets : Array[Double]
 
 pub let discard : @trace.Discard
@@ -70,6 +72,8 @@ pub let tracestate_header : String
 
 pub let tracestate_limit : Int32
 
+pub let w3c_propagator : @propagate.W3cPropagator
+
 // Errors
 
 // Types and methods
@@ -80,6 +84,8 @@ pub using @trace {type Always}
 pub using @meter {type Attributes}
 
 pub using @propagate {type Baggage}
+
+pub using @propagate {type CompositePropagator}
 
 pub using @meter {type Counter}
 
@@ -152,6 +158,10 @@ pub using @asgi {type Tracing}
 pub using @meter {type UpDownCounter}
 
 pub using @trace {type Value}
+
+pub using @propagate {type W3cPropagator}
+
+pub using @propagate {trait Propagator}
 
 pub using @trace {trait Sampler}
 

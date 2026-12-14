@@ -13,6 +13,8 @@ pub let baggage_header : String
 
 pub let baggage_member_limit : Int32
 
+pub fn composite_propagator(Array[&Propagator]) -> CompositePropagator
+
 pub let empty_baggage : Baggage
 
 pub fn extract(Array[(String, String)]) -> Extracted
@@ -28,6 +30,8 @@ pub fn parse_tracestate(StringView) -> @trace.TraceState raise @trace.Refused
 pub let traceparent_header : String
 
 pub let tracestate_header : String
+
+pub let w3c_propagator : W3cPropagator
 
 // Errors
 
@@ -46,6 +50,11 @@ pub fn Baggage::not_equal(Self, Self) -> Bool
 pub fn Baggage::parse(StringView) -> Self raise @trace.Refused
 pub fn Baggage::to_header(Self) -> String
 pub fn Baggage::to_repr(Self) -> @debug.Repr
+
+pub struct CompositePropagator {
+  propagators : Array[&Propagator]
+}
+pub impl Propagator for CompositePropagator
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Extracted {
@@ -75,6 +84,15 @@ pub fn Property::equal(Self, Self) -> Bool
 pub fn Property::not_equal(Self, Self) -> Bool
 pub fn Property::to_repr(Self) -> @debug.Repr
 
+pub(all) struct W3cPropagator {
+}
+pub impl Propagator for W3cPropagator
+
 // Type aliases
 
 // Traits
+pub(open) trait Propagator {
+  fn fields(Self) -> Array[String]
+  fn extract(Self, Array[(String, String)]) -> Extracted
+  fn inject(Self, Array[(String, String)], Extracted) -> Array[(String, String)]
+}
