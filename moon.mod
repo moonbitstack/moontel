@@ -1,6 +1,6 @@
 name = "moonbitstack/moontel"
 
-version = "0.3.7"
+version = "0.3.8"
 
 readme = "README.md"
 
@@ -64,19 +64,19 @@ import {
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moonasgi@0.14.1",
-  "moonbitstack/moonbase@0.5.3",
+  "moonbitstack/moonasgi@0.14.2",
+  "moonbitstack/moonbase@0.6.0",
   "moonbitstack/moonseed@0.2.2",
-  "moonbitstack/moonfetch@0.3.1",
-  "moonbitstack/moonlog@0.5.2",
-  "moonbitstack/moonzip@0.5.2",
-  "moonbitstack/moonp8s@0.2.8",
-  "moonbitstack/moonjson@0.5.3",
-  "moonbitstack/moonrpc@0.22.12",
-  "moonbitstack/moonhttp@0.16.4",
-  "moonbitstack/moonproto@0.2.3",
-  "moonbitstack/moonurl@0.3.4",
-  "moonbitstack/moonward@0.3.5",
+  "moonbitstack/moonfetch@0.3.2",
+  "moonbitstack/moonlog@0.5.4",
+  "moonbitstack/moonzip@0.6.0",
+  "moonbitstack/moonp8s@0.2.9",
+  "moonbitstack/moonjson@0.5.5",
+  "moonbitstack/moonrpc@0.23.0",
+  "moonbitstack/moonhttp@0.17.0",
+  "moonbitstack/moonproto@0.2.4",
+  "moonbitstack/moonurl@0.3.5",
+  "moonbitstack/moonward@0.3.6",
   "moonbitstack/moondate@0.2.3",
-  "moonbitstack/moontest@0.1.1",
+  "moonbitstack/moontest@0.1.3",
 }
