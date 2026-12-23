@@ -33,3 +33,14 @@ pub fn clamp_attr_count(
     count
   }
 }
+
+///|
+pub fn full_rate_always_samples(
+  bucket : Int32,
+  rate_permille : Int32,
+) -> Bool where {
+  proof_require: bucket >= 0 && bucket < 10000 && rate_permille == 10000,
+  proof_ensure: r => r == true,
+} {
+  should_sample(bucket, rate_permille)
+}

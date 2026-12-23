@@ -6,6 +6,8 @@ pub fn clamp_attr_count(Int32, Int32) -> Int32
 
 pub fn clamp_sample_permille(Int32) -> Int32
 
+pub fn full_rate_always_samples(Int32, Int32) -> Bool
+
 pub fn should_sample(Int32, Int32) -> Bool
 
 // Errors

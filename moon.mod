@@ -1,6 +1,6 @@
 name = "moonbitstack/moontel"
 
-version = "0.3.8"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -52,8 +52,9 @@ keywords = [
   "observability",
   "telemetry",
   "instrumentation",
+  "opentelemetry-sdk",
+  "w3c-tracecontext",
   "asgi",
-  "moonbit",
 ]
 
 description = "OpenTelemetry for MoonBit."
@@ -64,13 +65,13 @@ import {
   "moonbitstack/moonast@0.3.3",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moonasgi@0.14.2",
+  "moonbitstack/moonasgi@0.15.0",
   "moonbitstack/moonbase@0.6.0",
   "moonbitstack/moonseed@0.2.2",
   "moonbitstack/moonfetch@0.3.2",
   "moonbitstack/moonlog@0.5.4",
   "moonbitstack/moonzip@0.6.0",
-  "moonbitstack/moonp8s@0.2.9",
+  "moonbitstack/moonp8s@0.3.0",
   "moonbitstack/moonjson@0.5.5",
   "moonbitstack/moonrpc@0.23.0",
   "moonbitstack/moonhttp@0.17.0",
