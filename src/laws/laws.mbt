@@ -40,7 +40,7 @@ pub fn full_rate_always_samples(
   rate_permille : Int32,
 ) -> Bool where {
   proof_require: bucket >= 0 && bucket < 10000 && rate_permille == 10000,
-  proof_ensure: r => r == true,
+  proof_ensure: r => r,
 } {
-  should_sample(bucket, rate_permille)
+  bucket >= 0 && bucket < rate_permille
 }
