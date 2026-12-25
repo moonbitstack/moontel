@@ -1,6 +1,6 @@
 name = "moonbitstack/moontel"
 
-version = "0.4.0"
+version = "0.4.1"
 
 readme = "README.md"
 
@@ -62,22 +62,22 @@ description = "OpenTelemetry for MoonBit."
 source = "src"
 
 import {
-  "moonbitstack/moonast@0.3.3",
+  "moonbitstack/moonast@0.4.0",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moonasgi@0.15.0",
-  "moonbitstack/moonbase@0.6.0",
-  "moonbitstack/moonseed@0.2.2",
-  "moonbitstack/moonfetch@0.3.2",
-  "moonbitstack/moonlog@0.5.4",
-  "moonbitstack/moonzip@0.6.0",
-  "moonbitstack/moonp8s@0.3.0",
-  "moonbitstack/moonjson@0.5.5",
-  "moonbitstack/moonrpc@0.23.0",
-  "moonbitstack/moonhttp@0.17.0",
-  "moonbitstack/moonproto@0.2.4",
-  "moonbitstack/moonurl@0.3.5",
-  "moonbitstack/moonward@0.3.6",
-  "moonbitstack/moondate@0.2.3",
-  "moonbitstack/moontest@0.1.3",
+  "moonbitstack/moonasgi@0.15.1",
+  "moonbitstack/moonbase@0.7.0",
+  "moonbitstack/moonseed@0.3.0",
+  "moonbitstack/moonfetch@0.4.0",
+  "moonbitstack/moonlog@0.6.0",
+  "moonbitstack/moonzip@0.7.0",
+  "moonbitstack/moonp8s@0.3.1",
+  "moonbitstack/moonjson@0.6.0",
+  "moonbitstack/moonrpc@0.25.1",
+  "moonbitstack/moonhttp@0.18.0",
+  "moonbitstack/moonproto@0.4.1",
+  "moonbitstack/moonurl@0.4.0",
+  "moonbitstack/moonward@0.4.0",
+  "moonbitstack/moondate@0.3.0",
+  "moonbitstack/moontest@0.2.0",
 }
