@@ -158,7 +158,7 @@ input.addEventListener("input", () => {
   timer = setTimeout(parseNow, 90);
 });
 
-for (const preset of $$(".preset")) {
+for (const preset of $$("[data-tp]")) {
   preset.addEventListener("click", () => {
     input.value = preset.dataset.tp;
     parseNow();

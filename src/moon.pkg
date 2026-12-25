@@ -23,4 +23,5 @@ import {
 
 import {
   "moonbitstack/moontest",
+  "moonbitstack/moontel/otlp",
 } for "test"

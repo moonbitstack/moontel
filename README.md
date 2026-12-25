@@ -333,6 +333,16 @@ written against. The transport is the only thing that changes: the span exporter
 log exporter and the metric exporter all take it, so a collector receives the same
 three signals over either transport.
 
+Hosted OTLP backends (such as LangSmith and Langfuse) connect with the same
+HTTP exporter and custom headers — no vendor client needed. Against LangSmith
+(`https://api.smith.langchain.com/otel`, signal path `/v1/traces`, headers
+`x-api-key` and `Langsmith-Project`), both `encoding=@binary.protobuf`
+(`Content-Type: application/x-protobuf`, `200` empty body) and default JSON
+(`Content-Type: application/json`, `200 {}`) are accepted, with protobuf roughly
+a third of the wire size; timestamps must stay within one day of the request.
+Langfuse accepts HTTP/JSON and HTTP/protobuf (not gRPC) at
+`https://cloud.langfuse.com/api/public/otel` with Basic `Authorization`.
+
 ## Logs
 
 A record says when it happened, how urgent it is, what it says and which span it was
