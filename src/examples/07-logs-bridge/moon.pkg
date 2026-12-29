@@ -2,7 +2,7 @@ pkgtype(kind: "executable")
 
 import {
   "moonbitstack/moontel/log",
-  "moonbitstack/moontel/log/moonlog_bridge",
+  "moonbitstack/moontel/log/bridge",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/propagate",
   "moonbitstack/moonlog",

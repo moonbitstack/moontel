@@ -4,7 +4,7 @@
 ///|
 /// A transport that keeps the requests it was handed and answers success.
 struct Capture {
-  requests : Ref[Array[@otlp.Request]]
+  requests : Ref[Array[Request]]
 }
 
 ///|
@@ -13,7 +13,7 @@ fn Capture::new() -> Capture {
 }
 
 ///|
-impl @otlp.Transport for Capture with fn send(self, request) {
+impl Transport for Capture with fn send(self, request) {
   self.requests.val.push(request)
   { status: 200, headers: [], body: b"", }
 }
@@ -21,14 +21,18 @@ impl @otlp.Transport for Capture with fn send(self, request) {
 ///|
 async test "the meter's points leave through the same exporter as spans and logs" {
   let capture = Capture::new()
-  let exporter = @otlp.MetricsExporter::new(
+  let exporter = MetricsExporter::new(
     transport=capture,
     endpoint="http://collector.test:4318",
-    resource=@otlp.Resource::of_service("orders"),
+    resource=Resource::of_service("orders"),
     now=() => 0L,
     rand=_ => b"\x00\x00\x00\x00",
   )
-  let provider = MeterProvider::new(sink=exporter, now=() => 0L, start=1L)
+  let provider = @meter.MeterProvider::new(
+    sink=exporter,
+    now=() => 0L,
+    start=1L,
+  )
   let meter = provider.meter(name="moontel-test")
   let counter = meter.counter("orders.placed", unit="{order}")
   let duration = meter.histogram("gen_ai.client.operation.duration", unit="s")
@@ -59,13 +63,17 @@ async test "the meter's points leave through the same exporter as spans and logs
 
 ///|
 async test "a metric recorder and an exporter see the same metric shape" {
-  let recorder = @otlp.MetricRecorder::new()
-  let provider = MeterProvider::new(sink=recorder, now=() => 0L, start=1L)
+  let recorder = MetricRecorder::new()
+  let provider = @meter.MeterProvider::new(
+    sink=recorder,
+    now=() => 0L,
+    start=1L,
+  )
   let counter = provider.meter(name="moontel-test").counter("hits")
   counter.inc(at=20L)
   provider.emit(at=30L) |> ignore
   assert_eq(recorder.len(), 1)
-  let body = @otlp.encode_metrics(recorder.metrics())
+  let body = encode_metrics(recorder.metrics())
   assert_true(body.contains("\"name\":\"hits\""))
   assert_true(body.contains("\"asDouble\":1"))
 }

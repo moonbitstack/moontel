@@ -653,7 +653,7 @@ metrics: delivered 2, rejected 0, dropped 0, requests 1</pre>
               The binary body is <code>otlp/binary</code>: the protocol's messages,
               generated from its own schema — the pinned copy is in
               <code>scripts/otlp-schema</code>, the generator in
-              <code>src/cmd/gen-otlp-proto</code> — and the encoder that fills them in.
+              <code>src/cmd/proto</code> — and the encoder that fills them in.
               Every field number on the wire comes from the <code>.proto</code> file.
             </p>
             <p>
@@ -788,7 +788,7 @@ logger.log(
           <aside class="doc-aside">
             <b>An existing logger</b>
             <p>
-              <code>log/moonlog_bridge</code> takes a line the program already writes
+              <code>log/bridge</code> takes a line the program already writes
               through a structured logger and turns it into one of these, with the level,
               the fields and the caller's file and line. The span still comes from the
               caller, because only the caller knows which request it is in.

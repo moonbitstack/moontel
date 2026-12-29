@@ -3,16 +3,14 @@
 
 ///|
 fn exponential_setup() -> (MeterProvider, Meter) {
-  let provider = MeterProvider::new(sink=@otlp.MetricRecorder::new(), now=() => {
-    0L
-  })
+  let provider = MeterProvider::new(sink=MetricRecorder::new(), now=() => 0L)
   let meter = provider.meter(name="moontel-test")
   (provider, meter)
 }
 
 ///|
 /// The point of the only metric the only instrument produced.
-fn exponential_point_of(provider : MeterProvider) -> @otlp.Point raise {
+fn exponential_point_of(provider : MeterProvider) -> Point raise {
   let metrics = provider.collect(at=10L)
   if metrics.length() != 1 {
     fail("expected one metric, got \{metrics.length()}")
@@ -42,7 +40,7 @@ test "an exponential histogram counts each measurement in its bucket" {
   latency.record(2.0, at=2L)
   latency.record(4.0, at=3L)
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(
+    ExponentialBuckets(
       scale~,
       zero_count~,
       positive_offset~,
@@ -76,7 +74,7 @@ test "zero and negative measurements have their own places" {
   temperature.record(-3.0, at=2L)
   temperature.record(3.0, at=3L)
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(
+    ExponentialBuckets(
       zero_count~,
       positive_offset~,
       positive_counts~,
@@ -106,7 +104,7 @@ test "the scale drops when the measurements spread past the bucket limit" {
     spread.record(@math.scalbn(1.0, i), at=i.to_int64())
   }
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(scale~, positive_counts~, count~, ..) => {
+    ExponentialBuckets(scale~, positive_counts~, count~, ..) => {
       assert_true(scale < 10)
       assert_true(positive_counts.length() <= 4)
       assert_eq(count, 8L)
@@ -129,7 +127,7 @@ test "the default bucket limit is the SDK's 160" {
     latency.record(i.to_double(), at=i.to_int64())
   }
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(positive_counts~, ..) =>
+    ExponentialBuckets(positive_counts~, ..) =>
       assert_true(positive_counts.length() <= max_exponential_buckets)
     _ => fail("an exponential histogram did not export exponential buckets")
   }
@@ -137,7 +135,7 @@ test "the default bucket limit is the SDK's 160" {
 
 ///|
 test "a histogram over explicit bounds can be seen as an exponential one" {
-  let recorder = @otlp.MetricRecorder::new()
+  let recorder = MetricRecorder::new()
   let provider = MeterProvider::new(sink=recorder, now=() => 0L, views=[
     View::new(
       instrument="latency",
@@ -148,9 +146,9 @@ test "a histogram over explicit bounds can be seen as an exponential one" {
   let latency = meter.histogram("latency", bounds=[1.0, 2.0])
   latency.record(1.5, at=1L)
   let metrics = provider.collect(at=10L)
-  assert_eq(metrics[0].kind, @otlp.ExponentialHistogram(temporality=Cumulative))
+  assert_eq(metrics[0].kind, ExponentialHistogram(temporality=Cumulative))
   match metrics[0].points[0].point {
-    @otlp.ExponentialBuckets(scale~, count~, ..) => {
+    ExponentialBuckets(scale~, count~, ..) => {
       assert_eq(scale, 0)
       assert_eq(count, 1L)
     }
@@ -169,13 +167,7 @@ test "merging buckets halves the scale and keeps every count where it belongs" {
   spread.record(1.5, at=2L)
   spread.record(3.0, at=3L)
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(
-      scale~,
-      positive_offset~,
-      positive_counts~,
-      count~,
-      ..
-    ) => {
+    ExponentialBuckets(scale~, positive_offset~, positive_counts~, count~, ..) => {
       assert_eq(scale, -1)
       // At scale -1 a bucket spans a ratio of four: 0.6 keeps a bucket of its own at
       // index -1, and the other two share index 0.
@@ -197,7 +189,7 @@ test "a merge at a positive offset keeps the run of buckets aligned" {
   spread.record(10.0, at=2L)
   spread.record(20.0, at=3L)
   match exponential_point_of(provider) {
-    @otlp.ExponentialBuckets(scale~, positive_offset~, positive_counts~, ..) => {
+    ExponentialBuckets(scale~, positive_offset~, positive_counts~, ..) => {
       assert_eq(scale, -1)
       assert_eq(positive_offset, 1)
       assert_eq(positive_counts, [2L, 1L])

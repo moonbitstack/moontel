@@ -43,7 +43,7 @@ PACKAGES = (
     ("otlp-http", "otlp/http"),
     ("otlp-binary", "otlp/binary"),
     ("otlp-p8s", "otlp/p8s"),
-    ("log-moonlog", "log/moonlog_bridge"),
+    ("log-bridge", "log/bridge"),
 )
 
 # Methods every type with a derive or an implementation has, in no useful order.

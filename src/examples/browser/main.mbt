@@ -552,7 +552,7 @@ fn distribution_json(spread : Double) -> String {
   }
   let metrics = provider.collect(at=1_000_000L)
   let explicit_json = match metrics[0].points[0].point {
-    @otlp.Buckets(bounds~, counts~, sum~, count~, min~, max~) =>
+    @meter.Point::Buckets(bounds~, counts~, sum~, count~, min~, max~) =>
       Json::object({
         "bounds": Json::array(bounds.map(fn(value) { Json::number(value) })),
         "counts": Json::array(
@@ -566,7 +566,7 @@ fn distribution_json(spread : Double) -> String {
     _ => Json::null()
   }
   let exponential_json = match metrics[1].points[0].point {
-    @otlp.ExponentialBuckets(
+    @meter.Point::ExponentialBuckets(
       scale~,
       positive_offset~,
       positive_counts~,

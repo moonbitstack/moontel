@@ -26,13 +26,19 @@ test "a counter becomes a cumulative monotonic sum under the name it had" {
     at=1700000000000000000L,
   )
   let metric = named(metrics, "http_requests").unwrap()
-  assert_eq(metric.kind, @otlp.Sum(temporality=Cumulative, monotonic=true))
+  assert_eq(
+    metric.kind,
+    @meter.MetricKind::Sum(
+      temporality=@meter.Temporality::Cumulative,
+      monotonic=true,
+    ),
+  )
   // The unit is the exposition's, not the name's: the name it was registered under
   // is the name OTLP sees, and the unit travels in its own field.
   assert_eq(metric.description, "HTTP requests.")
   assert_eq(metric.unit, "s")
   assert_eq(metric.points.length(), 1)
-  assert_eq(metric.points[0].point, @otlp.AsDouble(2.0))
+  assert_eq(metric.points[0].point, @meter.AsDouble(2.0))
   // A point with no timestamp of its own is dated when the snapshot was taken.
   assert_eq(metric.points[0].time, 1700000000000000000L)
 }
@@ -43,8 +49,8 @@ test "a gauge stays a gauge" {
   registry.gauge("queue_depth", "Jobs waiting.").set(7.0)
   let metrics = bridge(registry.collect(at=0.0), at=0L)
   let metric = named(metrics, "queue_depth").unwrap()
-  assert_eq(metric.kind, @otlp.Gauge)
-  assert_eq(metric.points[0].point, @otlp.AsDouble(7.0))
+  assert_eq(metric.kind, @meter.MetricKind::Gauge)
+  assert_eq(metric.points[0].point, @meter.AsDouble(7.0))
 }
 
 ///|
@@ -58,9 +64,12 @@ test "a histogram becomes one count per bucket and one more count than bounds" {
   histogram.observe(2.0)
   let metrics = bridge(registry.collect(at=0.0), at=0L)
   let metric = named(metrics, "request_latency").unwrap()
-  assert_eq(metric.kind, @otlp.Histogram(temporality=Cumulative))
+  assert_eq(
+    metric.kind,
+    @meter.MetricKind::Histogram(temporality=@meter.Temporality::Cumulative),
+  )
   match metric.points[0].point {
-    @otlp.Buckets(bounds~, counts~, sum~, count~, ..) => {
+    @meter.Buckets(bounds~, counts~, sum~, count~, ..) => {
       assert_eq(bounds, [0.5, 1.0])
       // The Prometheus snapshot counts 1 then 2 over the bounds; the third count is
       // the observation above the last bound.
@@ -87,9 +96,14 @@ test "a histogram with native buckets becomes an exponential histogram, one inde
   sizes.observe(-1.0)
   sizes.observe(0.0)
   let metric = named(bridge(registry.collect(at=0.0), at=0L), "request_size").unwrap()
-  assert_eq(metric.kind, @otlp.ExponentialHistogram(temporality=Cumulative))
+  assert_eq(
+    metric.kind,
+    @meter.MetricKind::ExponentialHistogram(
+      temporality=@meter.Temporality::Cumulative,
+    ),
+  )
   match metric.points[0].point {
-    @otlp.ExponentialBuckets(
+    @meter.Point::ExponentialBuckets(
       scale~,
       zero_count~,
       positive_offset~,
@@ -120,9 +134,9 @@ test "a summary keeps its quantiles" {
   registry.register("latency_summary", "Latency.", summary)
   let metrics = bridge(registry.collect(at=0.0), at=0L)
   let metric = named(metrics, "latency_summary").unwrap()
-  assert_eq(metric.kind, @otlp.Summary)
+  assert_eq(metric.kind, @meter.MetricKind::Summary)
   match metric.points[0].point {
-    @otlp.Quantiles(quantiles~, count~, ..) => {
+    @meter.Quantiles(quantiles~, count~, ..) => {
       assert_eq(count, 2L)
       assert_eq(quantiles.length(), 1)
       assert_eq(quantiles[0].0, 0.5)
@@ -141,9 +155,15 @@ test "an info metric is a non-monotonic sum that always reads one" {
   )
   let metrics = bridge(registry.collect(at=0.0), at=0L)
   let metric = named(metrics, "build_info").unwrap()
-  assert_eq(metric.kind, @otlp.Sum(temporality=Cumulative, monotonic=false))
+  assert_eq(
+    metric.kind,
+    @meter.MetricKind::Sum(
+      temporality=@meter.Temporality::Cumulative,
+      monotonic=false,
+    ),
+  )
   assert_eq(metric.points[0].attributes[0], ("version", @trace.Str("1.2.3")))
-  assert_eq(metric.points[0].point, @otlp.AsDouble(1.0))
+  assert_eq(metric.points[0].point, @meter.AsDouble(1.0))
 }
 
 ///|
@@ -154,7 +174,13 @@ test "a state set is one point per state, each naming itself" {
   registry.register("task_state", "Task state.", states)
   let metrics = bridge(registry.collect(at=0.0), at=0L)
   let metric = named(metrics, "task_state").unwrap()
-  assert_eq(metric.kind, @otlp.Sum(temporality=Cumulative, monotonic=false))
+  assert_eq(
+    metric.kind,
+    @meter.MetricKind::Sum(
+      temporality=@meter.Temporality::Cumulative,
+      monotonic=false,
+    ),
+  )
   assert_eq(metric.points.length(), 3)
   let mut running = 0.0
   for point in metric.points {
@@ -163,7 +189,7 @@ test "a state set is one point per state, each naming itself" {
       _ => ""
     }
     match point.point {
-      @otlp.AsDouble(value) => if name == "running" { running = value }
+      @meter.AsDouble(value) => if name == "running" { running = value }
       _ => ()
     }
   }

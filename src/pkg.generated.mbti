@@ -2,6 +2,7 @@
 package "moonbitstack/moontel"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moontel/asgi",
   "moonbitstack/moontel/log",
   "moonbitstack/moontel/meter",
@@ -21,6 +22,8 @@ pub let baggage_member_limit : Int32
 pub fn composite_propagator(Array[&@propagate.Propagator]) -> @propagate.CompositePropagator
 
 pub let default_buckets : Array[Double]
+
+pub let default_config : TelConfig
 
 pub let discard : @trace.Discard
 
@@ -77,6 +80,27 @@ pub let w3c_propagator : @propagate.W3cPropagator
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct TelConfig {
+  service_name : String
+  resource_attributes : Array[(String, String)]
+  sampler : String
+  sampler_arg : String
+  propagators : Array[String]
+  otlp_endpoint : String
+  otlp_headers : Array[(String, String)]
+  otlp_protocol : String
+  otlp_compression : String
+  bsp_max_queue_size : Int32
+  bsp_max_export_batch_size : Int32
+  bsp_schedule_delay_ms : Int64
+  bsp_export_timeout_ms : Int64
+}
+pub fn TelConfig::equal(Self, Self) -> Bool
+pub fn TelConfig::from_env(Map[String, String]) -> Self
+pub fn TelConfig::merge(Self, Self) -> Self
+pub fn TelConfig::not_equal(Self, Self) -> Bool
+pub fn TelConfig::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub using @trace {type Always}

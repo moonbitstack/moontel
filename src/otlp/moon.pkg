@@ -7,6 +7,7 @@
 import {
   "moonbitstack/moontel/trace",
   "moonbitstack/moontel/log",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moonbase/base16",
   "moonbitstack/moonjson",
   "moonbitstack/moonward",
@@ -19,5 +20,8 @@ import {
 // Work around upstream moonc v1.0.0-rc1 + moonbitlang/async@0.22.11 wasm-gc scheduler global type mismatch.
 
 options(
-  targets: { "exporter_wbtest.mbt": [ "native", "wasm", "js" ] },
+  targets: {
+    "exporter_wbtest.mbt": [ "native", "wasm", "js" ],
+    "meter_wbtest.mbt": [ "native", "wasm", "js" ],
+  },
 )

@@ -25,6 +25,8 @@ pub(all) enum Compression {
   Plain
   /// The same bytes under gzip, with `Content-Encoding: gzip` on the request.
   Gzip
+  /// The same bytes under zstd, with `Content-Encoding: zstd` on the request.
+  Zstd
 }
 
 ///|
@@ -77,6 +79,11 @@ fn payload(
       (
         @moonfetch.Body::Bytes(@gzip.gzip(request.body[:])),
         with_encoding(request.headers, "gzip"),
+      )
+    Zstd =>
+      (
+        @moonfetch.Body::Bytes(@zstd.zstd(request.body[:])),
+        with_encoding(request.headers, "zstd"),
       )
   }
 }

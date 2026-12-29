@@ -4,6 +4,7 @@
 // OpenTelemetry Prometheus and OpenMetrics compatibility:
 // https://github.com/open-telemetry/opentelemetry-specification/blob/v1.62.0/specification/compatibility/prometheus_and_openmetrics.md
 import {
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/trace",
   "moonbitstack/moonp8s/metric",

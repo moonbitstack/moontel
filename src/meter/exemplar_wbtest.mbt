@@ -7,7 +7,7 @@ fn exemplar_provider(
   current? : () -> @trace.TraceContext?,
 ) -> (MeterProvider, Meter) {
   let provider = MeterProvider::new(
-    sink=@otlp.MetricRecorder::new(),
+    sink=MetricRecorder::new(),
     now=() => 0L,
     exemplar=filter,
     current=current.unwrap_or(fn() { None }),
@@ -27,7 +27,7 @@ fn unsampled_context() -> @trace.TraceContext {
 ///|
 test "a valid context that was not sampled names a span nobody kept, so it is no exemplar" {
   let provider = MeterProvider::new(
-    sink=@otlp.MetricRecorder::new(),
+    sink=MetricRecorder::new(),
     now=() => 0L,
     limits=MeterLimits::new(exemplars=2),
   )
@@ -112,7 +112,7 @@ test "an exemplar carries the attributes of the measurement that filled the buck
 ///|
 test "one series keeps the most recent samples and no more than the limit allows" {
   let provider = MeterProvider::new(
-    sink=@otlp.MetricRecorder::new(),
+    sink=MetricRecorder::new(),
     now=() => 0L,
     limits=MeterLimits::new(exemplars=2),
   )

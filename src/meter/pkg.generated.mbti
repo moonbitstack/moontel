@@ -4,7 +4,6 @@ package "moonbitstack/moontel/meter"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/ref",
-  "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/trace",
 }
 
@@ -34,6 +33,12 @@ pub let max_exponential_scale : Int32
 pub let meter_limits : MeterLimits
 
 pub let min_exponential_scale : Int32
+
+pub let moonbit_scope : Scope
+
+pub fn temporality_code(Temporality) -> Int32
+
+pub let unknown_service : Resource
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -83,6 +88,31 @@ pub fn Counter::add(Self, Double, attributes? : Attributes, at? : Int64, context
 pub fn Counter::inc(Self, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -> Unit
 
 #derive(Eq, @debug.Debug)
+pub(all) struct DataPoint {
+  attributes : Array[(String, @trace.Value)]
+  start : Int64?
+  time : Int64
+  point : Point
+  exemplars : Array[Exemplar]
+  flags : Int32
+}
+pub fn DataPoint::equal(Self, Self) -> Bool
+pub fn DataPoint::not_equal(Self, Self) -> Bool
+pub fn DataPoint::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Exemplar {
+  time : Int64
+  value : Double
+  attributes : Array[(String, @trace.Value)]
+  trace_id : Bytes?
+  span_id : Bytes?
+}
+pub fn Exemplar::equal(Self, Self) -> Bool
+pub fn Exemplar::not_equal(Self, Self) -> Bool
+pub fn Exemplar::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ExemplarFilter {
   AlwaysOn
   AlwaysOff
@@ -118,7 +148,7 @@ pub struct Instrument {
   bounds : Array[Double]
   max_buckets : Int32
   limits : MeterLimits
-  temporality : @otlp.Temporality
+  temporality : Temporality
   exemplar : ExemplarFilter
   current : () -> @trace.TraceContext?
   now : () -> Int64
@@ -145,7 +175,7 @@ pub fn InstrumentKind::to_repr(Self) -> @debug.Repr
 
 pub struct Meter {
   provider : MeterProvider
-  scope : @otlp.Scope
+  scope : Scope
 }
 pub fn Meter::counter(Self, String, description? : String, unit? : String) -> Counter raise Refused
 pub fn Meter::exponential_histogram(Self, String, description? : String, unit? : String, scale? : Int32, max_buckets? : Int32) -> ExponentialHistogram raise Refused
@@ -154,7 +184,7 @@ pub fn Meter::histogram(Self, String, description? : String, unit? : String, bou
 pub fn Meter::observable_counter(Self, String, description? : String, unit? : String, observe~ : (Observer) -> Unit) -> ObservableCounter raise Refused
 pub fn Meter::observable_gauge(Self, String, description? : String, unit? : String, observe~ : (Observer) -> Unit) -> ObservableGauge raise Refused
 pub fn Meter::observable_up_down_counter(Self, String, description? : String, unit? : String, observe~ : (Observer) -> Unit) -> ObservableUpDownCounter raise Refused
-pub fn Meter::scope(Self) -> @otlp.Scope
+pub fn Meter::scope(Self) -> Scope
 pub fn Meter::up_down_counter(Self, String, description? : String, unit? : String) -> UpDownCounter raise Refused
 
 #derive(Eq, @debug.Debug)
@@ -170,9 +200,9 @@ pub fn MeterLimits::not_equal(Self, Self) -> Bool
 pub fn MeterLimits::to_repr(Self) -> @debug.Repr
 
 pub struct MeterProvider {
-  sink : &@otlp.MetricSink
+  sink : &MetricSink
   now : () -> Int64
-  temporality : @otlp.Temporality
+  temporality : Temporality
   limits : MeterLimits
   exemplar : ExemplarFilter
   current : () -> @trace.TraceContext?
@@ -180,16 +210,50 @@ pub struct MeterProvider {
   start : Int64
   instruments : @ref.Ref[Array[Instrument]]
 }
-pub fn MeterProvider::collect(Self, at~ : Int64) -> Array[@otlp.Metric]
+pub fn MeterProvider::collect(Self, at~ : Int64) -> Array[Metric]
 pub fn MeterProvider::dropped(Self) -> Int32
-pub fn MeterProvider::emit(Self, at~ : Int64) -> Array[@otlp.Metric]
+pub fn MeterProvider::emit(Self, at~ : Int64) -> Array[Metric]
 pub fn MeterProvider::exemplar_filter(Self) -> ExemplarFilter
 pub fn MeterProvider::len(Self) -> Int32
 pub fn MeterProvider::limits(Self) -> MeterLimits
 pub fn MeterProvider::meter(Self, name~ : String, version? : String, attributes? : Array[(String, @trace.Value)]) -> Meter
-pub fn MeterProvider::new(sink~ : &@otlp.MetricSink, now~ : () -> Int64, temporality? : @otlp.Temporality, limits? : MeterLimits, exemplar? : ExemplarFilter, current? : () -> @trace.TraceContext?, views? : Array[View], start? : Int64) -> Self
-pub fn MeterProvider::temporality(Self) -> @otlp.Temporality
+pub fn MeterProvider::new(sink~ : &MetricSink, now~ : () -> Int64, temporality? : Temporality, limits? : MeterLimits, exemplar? : ExemplarFilter, current? : () -> @trace.TraceContext?, views? : Array[View], start? : Int64) -> Self
+pub fn MeterProvider::temporality(Self) -> Temporality
 pub fn MeterProvider::views(Self) -> Array[View]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Metric {
+  name : String
+  description : String
+  unit : String
+  kind : MetricKind
+  points : Array[DataPoint]
+}
+pub fn Metric::equal(Self, Self) -> Bool
+pub fn Metric::not_equal(Self, Self) -> Bool
+pub fn Metric::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MetricKind {
+  Gauge
+  Sum(temporality~ : Temporality, monotonic~ : Bool)
+  Histogram(temporality~ : Temporality)
+  ExponentialHistogram(temporality~ : Temporality)
+  Summary
+}
+pub fn MetricKind::equal(Self, Self) -> Bool
+pub fn MetricKind::not_equal(Self, Self) -> Bool
+pub fn MetricKind::to_repr(Self) -> @debug.Repr
+
+pub struct MetricRecorder {
+  metrics : @ref.Ref[Array[Metric]]
+}
+pub fn MetricRecorder::accept(Self, Metric) -> Unit
+pub fn MetricRecorder::len(Self) -> Int32
+pub fn MetricRecorder::metrics(Self) -> Array[Metric]
+pub fn MetricRecorder::new() -> Self
+pub fn MetricRecorder::take(Self) -> Array[Metric]
+pub impl MetricSink for MetricRecorder
 
 pub struct ObservableCounter {
   provider : MeterProvider
@@ -212,12 +276,47 @@ pub struct Observer {
 }
 pub fn Observer::observe(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -> Unit
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Point {
+  AsDouble(Double)
+  AsInt(Int64)
+  Buckets(bounds~ : Array[Double], counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)
+  ExponentialBuckets(scale~ : Int32, zero_count~ : Int64, positive_offset~ : Int32, positive_counts~ : Array[Int64], negative_offset~ : Int32, negative_counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)
+  Quantiles(quantiles~ : Array[(Double, Double)], sum~ : Double, count~ : Int64)
+}
+pub fn Point::equal(Self, Self) -> Bool
+pub fn Point::not_equal(Self, Self) -> Bool
+pub fn Point::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Resource {
+  attributes : Array[(String, @trace.Value)]
+}
+pub fn Resource::equal(Self, Self) -> Bool
+pub fn Resource::get(Self, String) -> @trace.Value?
+pub fn Resource::new(attributes~ : Array[(String, @trace.Value)]) -> Self
+pub fn Resource::not_equal(Self, Self) -> Bool
+pub fn Resource::of_service(String) -> Self
+pub fn Resource::to_repr(Self) -> @debug.Repr
+pub fn Resource::with_attribute(Self, String, @trace.Value) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Scope {
+  name : String
+  version : String?
+  attributes : Array[(String, @trace.Value)]
+}
+pub fn Scope::equal(Self, Self) -> Bool
+pub fn Scope::new(name~ : String, version? : String, attributes? : Array[(String, @trace.Value)]) -> Self
+pub fn Scope::not_equal(Self, Self) -> Bool
+pub fn Scope::to_repr(Self) -> @debug.Repr
+
 pub struct Series {
   attributes : Attributes
   key : String
   start : Int64
-  point : @otlp.Point
-  exemplars : Array[@otlp.Exemplar]
+  point : Point
+  exemplars : Array[Exemplar]
   reported : Double?
 }
 
@@ -228,6 +327,15 @@ pub struct Stream {
   attribute_keys : Array[String]?
   series : Array[Series]
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Temporality {
+  Delta
+  Cumulative
+}
+pub fn Temporality::equal(Self, Self) -> Bool
+pub fn Temporality::not_equal(Self, Self) -> Bool
+pub fn Temporality::to_repr(Self) -> @debug.Repr
 
 pub struct UpDownCounter {
   provider : MeterProvider
@@ -252,3 +360,6 @@ pub fn View::to_repr(Self) -> @debug.Repr
 // Type aliases
 
 // Traits
+pub(open) trait MetricSink {
+  fn accept(Self, Metric) -> Unit
+}

@@ -29,6 +29,8 @@ pub let trace_limits : Limits
 
 pub let tracestate_limit : Int32
 
+pub fn tracestate_with_threshold(TraceState, Double) -> TraceState raise Refused
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror Refused {
@@ -44,11 +46,35 @@ pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct AdaptiveSampler {
+  target_per_window : Double
+  min_rate : Double
+  max_rate : Double
+  alpha : Double
+  counts : Map[String, Double]
+  rates : Map[String, Double]
+}
+pub fn AdaptiveSampler::description(Self) -> String
+pub fn AdaptiveSampler::new(target_per_window? : Double, min_rate? : Double, max_rate? : Double, alpha? : Double) -> Self
+pub fn AdaptiveSampler::rate_of(Self, String) -> Double
+pub fn AdaptiveSampler::rotate(Self) -> Unit
+pub fn AdaptiveSampler::should_sample(Self, SampleRequest) -> Decision
+pub impl Sampler for AdaptiveSampler
+
 pub(all) struct Always {
 }
 pub fn Always::description(Self) -> String
 pub fn Always::should_sample(Self, SampleRequest) -> Decision
 pub impl Sampler for Always
+
+pub struct CompositeProcessor {
+  processors : Array[&SpanProcessor]
+}
+pub fn CompositeProcessor::flush(Self) -> Unit
+pub fn CompositeProcessor::new(Array[&SpanProcessor]) -> Self
+pub fn CompositeProcessor::on_end(Self, SpanData) -> Unit
+pub fn CompositeProcessor::on_start(Self, Span) -> Unit
+pub impl SpanProcessor for CompositeProcessor
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Decision {
@@ -152,6 +178,15 @@ pub(all) struct SampleRequest {
   kind : SpanKind
 }
 
+pub struct SimpleProcessor {
+  sink : &Sink
+}
+pub fn SimpleProcessor::flush(Self) -> Unit
+pub fn SimpleProcessor::new(sink~ : &Sink) -> Self
+pub fn SimpleProcessor::on_end(Self, SpanData) -> Unit
+pub fn SimpleProcessor::on_start(Self, Span) -> Unit
+pub impl SpanProcessor for SimpleProcessor
+
 pub struct Span {
   context : TraceContext
   parent : Bytes?
@@ -230,6 +265,38 @@ pub fn Status::to_repr(Self) -> @debug.Repr
 pub fn Status::to_string(Self) -> String
 pub impl Show for Status
 
+pub struct TailSampler {
+  sink : &Sink
+  max_traces : Int32
+  slow_threshold_ns : Int64
+  base_ratio : Double
+  keep : (SpanData) -> Bool
+  order : Array[String]
+  buckets : Map[String, TraceBucket]
+  retained : @ref.Ref[Int64]
+  dropped : @ref.Ref[Int64]
+  evicted : @ref.Ref[Int64]
+}
+pub fn TailSampler::accept(Self, SpanData) -> Unit
+pub fn TailSampler::complete(Self, Bytes) -> Bool
+pub fn TailSampler::flush(Self) -> Unit
+pub fn TailSampler::new(sink~ : &Sink, max_traces? : Int32, slow_threshold_ns? : Int64, base_ratio? : Double, keep? : (SpanData) -> Bool) -> Self
+pub fn TailSampler::stats(Self) -> TailStats
+pub impl Sink for TailSampler
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TailStats {
+  retained : Int64
+  dropped : Int64
+  evicted : Int64
+  active_traces : Int32
+}
+pub fn TailStats::equal(Self, Self) -> Bool
+pub fn TailStats::not_equal(Self, Self) -> Bool
+pub fn TailStats::to_repr(Self) -> @debug.Repr
+
+type TraceBucket
+
 #derive(Eq, @debug.Debug)
 pub(all) struct TraceContext {
   trace_id : Bytes
@@ -299,4 +366,10 @@ pub(open) trait Sampler {
 
 pub(open) trait Sink {
   fn accept(Self, SpanData) -> Unit
+}
+
+pub(open) trait SpanProcessor {
+  fn on_start(Self, Span) -> Unit
+  fn on_end(Self, SpanData) -> Unit
+  fn flush(Self) -> Unit
 }

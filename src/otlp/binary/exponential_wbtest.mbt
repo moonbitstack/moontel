@@ -7,13 +7,15 @@ fn exponential_metric() -> @otlp.Metric {
     name: "request.duration",
     description: "How long a request took.",
     unit: "s",
-    kind: @otlp.ExponentialHistogram(temporality=@otlp.Cumulative),
+    kind: @meter.MetricKind::ExponentialHistogram(
+      temporality=@meter.Temporality::Cumulative,
+    ),
     points: [
       {
         attributes: [("route", @trace.Str("/orders"))],
         start: Some(1L),
         time: 5L,
-        point: @otlp.ExponentialBuckets(
+        point: @meter.Point::ExponentialBuckets(
           scale=2,
           zero_count=1L,
           positive_offset=-1,

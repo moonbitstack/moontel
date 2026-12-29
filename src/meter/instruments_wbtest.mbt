@@ -4,10 +4,10 @@
 ///|
 fn setup(
   limits~ : MeterLimits = meter_limits,
-  temporality~ : @otlp.Temporality = @otlp.Cumulative,
+  temporality~ : Temporality = Cumulative,
 ) -> (MeterProvider, Meter) {
   let provider = MeterProvider::new(
-    sink=@otlp.MetricRecorder::new(),
+    sink=MetricRecorder::new(),
     now=() => 0L,
     start=10L,
     limits~,
@@ -41,11 +41,8 @@ test "a counter adds to one series and refuses a negative amount" {
   assert_eq(metric.description, "Requests.")
   assert_eq(metric.unit, "{request}")
   assert_eq(metric.points.length(), 1)
-  assert_eq(metric.points[0].point, @otlp.AsDouble(4.0))
-  assert_eq(
-    metric.kind,
-    @otlp.Sum(temporality=@otlp.Cumulative, monotonic=true),
-  )
+  assert_eq(metric.points[0].point, AsDouble(4.0))
+  assert_eq(metric.kind, Sum(temporality=Cumulative, monotonic=true))
   assert_eq(metric.points[0].start, Some(10L))
   assert_eq(metric.points[0].time, 30L)
 }
@@ -57,11 +54,8 @@ test "an up-down counter may go down and is exported as a non-monotonic sum" {
   depth.add(5.0, at=20L)
   depth.add(-8.0, at=21L)
   let metric = provider.collect(at=30L)[0]
-  assert_eq(metric.points[0].point, @otlp.AsDouble(-3.0))
-  assert_eq(
-    metric.kind,
-    @otlp.Sum(temporality=@otlp.Cumulative, monotonic=false),
-  )
+  assert_eq(metric.points[0].point, AsDouble(-3.0))
+  assert_eq(metric.kind, Sum(temporality=Cumulative, monotonic=false))
 }
 
 ///|
@@ -71,8 +65,8 @@ test "a gauge keeps the last value and has no start of accumulation" {
   temperature.set(21.5, at=20L)
   temperature.set(22.0, at=21L)
   let metric = provider.collect(at=30L)[0]
-  assert_eq(metric.points[0].point, @otlp.AsDouble(22.0))
-  assert_eq(metric.kind, @otlp.Gauge)
+  assert_eq(metric.points[0].point, AsDouble(22.0))
+  assert_eq(metric.kind, Gauge)
   assert_eq(metric.points[0].start, None)
 }
 
@@ -85,9 +79,9 @@ test "a histogram fills the default buckets and keeps sum, count, min and max" {
   duration.record(6.0, at=22L)
   duration.record(10001.0, at=23L)
   let metric = provider.collect(at=30L)[0]
-  assert_eq(metric.kind, @otlp.Histogram(temporality=@otlp.Cumulative))
+  assert_eq(metric.kind, Histogram(temporality=Cumulative))
   match metric.points[0].point {
-    @otlp.Buckets(bounds~, counts~, sum~, count~, min~, max~) => {
+    Buckets(bounds~, counts~, sum~, count~, min~, max~) => {
       assert_eq(bounds, default_buckets)
       assert_eq(counts, [
         1L, 1L, 1L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L,
@@ -108,7 +102,7 @@ test "a histogram with custom bounds uses them" {
   duration.record(0.75)
   duration.record(2.0)
   match provider.collect(at=30L)[0].points[0].point {
-    @otlp.Buckets(bounds~, counts~, ..) => {
+    Buckets(bounds~, counts~, ..) => {
       assert_eq(bounds, [0.5, 1.0])
       assert_eq(counts, [0L, 1L, 1L])
     }
@@ -130,9 +124,9 @@ test "one attribute set is one series, and a second set is a second series" {
   // Series keep the order they were first written in, not the order of their
   // keys, so a collection is reproducible without sorting it again.
   assert_eq(metric.points[0].attributes, [("route", @trace.Str("/orders"))])
-  assert_eq(metric.points[0].point, @otlp.AsDouble(2.0))
+  assert_eq(metric.points[0].point, AsDouble(2.0))
   assert_eq(metric.points[1].attributes, [("route", @trace.Str("/cart"))])
-  assert_eq(metric.points[1].point, @otlp.AsDouble(1.0))
+  assert_eq(metric.points[1].point, AsDouble(1.0))
 }
 
 ///|
@@ -157,12 +151,14 @@ test "a sampled context is kept as an exemplar, an unsampled one is not" {
 }
 
 ///|
-test "the cardinality limit drops a new series rather than growing without bound" {
+test "the cardinality limit routes excess series to otel.metric.overflow" {
   let (provider, meter) = setup(limits=MeterLimits::new(series=1))
   let hits = meter.counter("hits")
   hits.inc(attributes=Attributes::new(entries=[("route", @trace.Str("a"))]))
   hits.inc(attributes=Attributes::new(entries=[("route", @trace.Str("b"))]))
-  assert_eq(provider.collect(at=30L)[0].points.length(), 1)
+  let points = provider.collect(at=30L)[0].points
+  assert_eq(points.length(), 2)
+  assert_eq(points[1].attributes, [("otel.metric.overflow", @trace.Bool(true))])
   assert_eq(provider.dropped(), 1)
 }
 
@@ -205,7 +201,7 @@ test "a name is case-insensitive and cannot be two kinds of instrument" {
   second.inc()
   assert_eq(provider.len(), 1)
   assert_eq(provider.collect(at=30L)[0].name, "Requests")
-  assert_eq(provider.collect(at=30L)[0].points[0].point, @otlp.AsDouble(2.0))
+  assert_eq(provider.collect(at=30L)[0].points[0].point, AsDouble(2.0))
   let conflict = try {
     meter.histogram("requests") |> ignore
     false

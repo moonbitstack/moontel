@@ -1,31 +1,8 @@
-// The OTel-style meter: the instruments written as the program runs and the ones
-// that report at collection time, the aggregations they feed, the views that decide
-// what reaches the wire, and the provider that collects all of it into OTLP metrics.
-// It reads no clock and opens no socket: times come from the caller, and finished
-// metrics leave through the `MetricSink` the `otlp` package leaves open.
-//
-// The OTLP shapes are not defined a second time here. An instrument accumulates
-// an `@otlp.Point`, and collection only wraps those points in `@otlp.Metric`, so
-// the JSON and protobuf encoders see exactly what the exporters already send.
+// The OTel-style meter: pure four-target, zero-async instruments, aggregations,
+// views, pure metric data model, and provider. Times are injected by the caller
+// and finished metrics leave through `MetricSink`.
 import {
   "moonbitstack/moontel/trace",
-  "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/semconv",
   "moonbitlang/core/math",
 }
-
-// An async test drives a real exporter. The async runtime reaches this package
-// only through `otlp`, so the test import names it explicitly: without it the
-// test driver brings in a second runtime and the two thread pools collide.
-import {
-  "moonbitlang/async",
-  "moonbitlang/core/encoding/utf8",
-} for "wbtest"
-
-// Work around upstream moonc v1.0.0-rc1 + moonbitlang/async@0.22.11 wasm-gc scheduler global type mismatch.
-
-warnings = "-unused_package"
-
-options(
-  targets: { "otlp_wbtest.mbt": [ "native", "wasm", "js" ] },
-)

@@ -3,11 +3,11 @@ package "moonbitstack/moontel/otlp/p8s"
 
 import {
   "moonbitstack/moonp8s/metric",
-  "moonbitstack/moontel/otlp",
+  "moonbitstack/moontel/meter",
 }
 
 // Values
-pub fn bridge(Array[@metric.MetricFamily], at~ : Int64, start? : Int64) -> Array[@otlp.Metric]
+pub fn bridge(Array[@metric.MetricFamily], at~ : Int64, start? : Int64) -> Array[@meter.Metric]
 
 pub fn bridge_with_report(Array[@metric.MetricFamily], at~ : Int64, start? : Int64) -> Report
 
@@ -20,7 +20,7 @@ pub(all) struct Dropped {
 }
 
 pub(all) struct Report {
-  metrics : Array[@otlp.Metric]
+  metrics : Array[@meter.Metric]
   dropped : Array[Dropped]
 }
 

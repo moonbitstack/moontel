@@ -110,7 +110,7 @@ jobs:
       # the next run throws away, so the two are compared here.
       - name: the OTLP messages are what the schema says
         if: runner.os == 'Linux'
-        run: moon run src/cmd/gen-otlp-proto --target native -- --check
+        run: moon run src/cmd/proto --target native -- --check
 
       - name: lint (fmt is clean)
         run: |

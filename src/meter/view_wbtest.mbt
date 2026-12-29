@@ -4,7 +4,7 @@
 ///|
 fn view_provider(views : Array[View]) -> (MeterProvider, Meter) {
   let provider = MeterProvider::new(
-    sink=@otlp.MetricRecorder::new(),
+    sink=MetricRecorder::new(),
     now=() => 0L,
     views~,
   )
@@ -52,7 +52,7 @@ test "a view keeps only the attributes it names" {
   // one series and the number is the sum of both.
   assert_eq(metric.points.length(), 1)
   assert_eq(metric.points[0].attributes, [("route", @trace.Str("/orders"))])
-  assert_eq(metric.points[0].point, @otlp.AsDouble(2.0))
+  assert_eq(metric.points[0].point, AsDouble(2.0))
 }
 
 ///|
@@ -102,7 +102,7 @@ test "two views of one instrument are two metrics" {
   assert_eq(metrics[1].name, "latency.coarse")
   assert_eq(metrics[1].points[0].attributes, [])
   match (metrics[0].points[0].point, metrics[1].points[0].point) {
-    (@otlp.Buckets(count=first, ..), @otlp.Buckets(count=second, ..)) => {
+    (Buckets(count=first, ..), Buckets(count=second, ..)) => {
       assert_eq(first, 1L)
       assert_eq(second, 1L)
     }
@@ -135,11 +135,11 @@ test "a view that names no instrument but asks for a histogram does not touch a 
   let temperature = meter.gauge("temperature")
   temperature.set(21.0, at=1L)
   let metric = provider.collect(at=10L)[0]
-  assert_eq(metric.kind, @otlp.Histogram(temporality=Cumulative))
+  assert_eq(metric.kind, Histogram(temporality=Cumulative))
   // The measurement went into the bucket above 1.0, which is the point of letting a
   // view choose the aggregation.
   match metric.points[0].point {
-    @otlp.Buckets(counts~, ..) => assert_eq(counts, [0L, 1L])
+    Buckets(counts~, ..) => assert_eq(counts, [0L, 1L])
     _ => fail("the view did not change the aggregation")
   }
 }
@@ -156,6 +156,6 @@ test "a distribution is not applied to an instrument that is observed" {
     observer.observe(7.0)
   })
   let metric = provider.collect(at=10L)[0]
-  assert_eq(metric.kind, @otlp.Gauge)
-  assert_eq(metric.points[0].point, @otlp.AsDouble(7.0))
+  assert_eq(metric.kind, Gauge)
+  assert_eq(metric.points[0].point, AsDouble(7.0))
 }

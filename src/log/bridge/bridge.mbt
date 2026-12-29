@@ -97,7 +97,63 @@ fn value_of(value : @moonlog.Value) -> @trace.Value {
     @moonlog.Int(v) => @trace.Int(v)
     @moonlog.Float(v) => @trace.Double(v)
     @moonlog.Str(v) => @trace.Str(v)
+    @moonlog.List(items) => list_value_of(items, value)
     other => @trace.Str(other.encode())
+  }
+}
+
+///|
+/// Preserve homogeneous lists as typed OpenTelemetry array attributes; fall
+/// back to encoded text for empty or mixed-type lists.
+fn list_value_of(
+  items : Array[@moonlog.Value],
+  original : @moonlog.Value,
+) -> @trace.Value {
+  if items.is_empty() {
+    return @trace.Str(original.encode())
+  }
+  match items[0] {
+    @moonlog.Bool(_) => {
+      let out : Array[Bool] = []
+      for item in items {
+        match item {
+          @moonlog.Bool(v) => out.push(v)
+          _ => return @trace.Str(original.encode())
+        }
+      }
+      @trace.Bools(out)
+    }
+    @moonlog.Int(_) => {
+      let out : Array[Int64] = []
+      for item in items {
+        match item {
+          @moonlog.Int(v) => out.push(v)
+          _ => return @trace.Str(original.encode())
+        }
+      }
+      @trace.Ints(out)
+    }
+    @moonlog.Float(_) => {
+      let out : Array[Double] = []
+      for item in items {
+        match item {
+          @moonlog.Float(v) => out.push(v)
+          _ => return @trace.Str(original.encode())
+        }
+      }
+      @trace.Doubles(out)
+    }
+    @moonlog.Str(_) => {
+      let out : Array[String] = []
+      for item in items {
+        match item {
+          @moonlog.Str(v) => out.push(v)
+          _ => return @trace.Str(original.encode())
+        }
+      }
+      @trace.Strs(out)
+    }
+    _ => @trace.Str(original.encode())
   }
 }
 

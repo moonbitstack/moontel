@@ -3,6 +3,7 @@
 // program sending JSON carries neither this package nor a schema runtime.
 import {
   "moonbitstack/moontel/log",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/otlp",
   "moonbitstack/moontel/trace",
   "moonbitstack/moonproto/desc",

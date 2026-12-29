@@ -1,7 +1,37 @@
 // Generated file, DON'T EDIT IT
 package "moonbitstack/moontel/semconv"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
+pub let client_address : String
+
+pub let client_port : String
+
+pub let db_client_operation_duration : String
+
+pub let db_collection_name : String
+
+pub let db_namespace : String
+
+pub let db_operation_name : String
+
+pub let db_query_summary : String
+
+pub let db_query_text : String
+
+pub let db_response_returned_rows : String
+
+pub let db_response_status_code : String
+
+pub let db_system_name : String
+
+pub let deployment_environment_name : String
+
+pub let error_type : String
+
 pub let gen_ai_agent_description : String
 
 pub let gen_ai_agent_id : String
@@ -262,9 +292,132 @@ pub let gen_ai_usage_text_output_tokens : String
 
 pub let gen_ai_user_speech_internal : String
 
+pub let http_client_request_duration : String
+
+pub let http_request_body_size : String
+
+pub let http_request_method : String
+
+pub let http_request_method_original : String
+
+pub let http_request_resend_count : String
+
+pub let http_response_body_size : String
+
+pub let http_response_status_code : String
+
+pub let http_route : String
+
+pub let http_server_request_duration : String
+
+pub let messaging_client_operation_duration : String
+
+pub let messaging_consumer_group_name : String
+
+pub let messaging_destination_name : String
+
+pub let messaging_destination_template : String
+
+pub let messaging_message_body_size : String
+
+pub let messaging_message_id : String
+
+pub let messaging_operation_name : String
+
+pub let messaging_operation_type : String
+
+pub let messaging_system : String
+
+pub let network_peer_address : String
+
+pub let network_peer_port : String
+
+pub let network_protocol_name : String
+
+pub let network_protocol_version : String
+
+pub let network_transport : String
+
+pub let rpc_client_duration : String
+
+pub let rpc_grpc_request_metadata : String
+
+pub let rpc_grpc_status_code : String
+
+pub let rpc_message_compressed_size : String
+
+pub let rpc_message_id : String
+
+pub let rpc_message_type : String
+
+pub let rpc_message_uncompressed_size : String
+
+pub let rpc_method : String
+
+pub let rpc_server_duration : String
+
+pub let rpc_service : String
+
+pub let rpc_system : String
+
+pub let server_address : String
+
+pub let server_port : String
+
+pub let service_instance_id : String
+
+pub let service_name : String
+
+pub let service_namespace : String
+
+pub let service_version : String
+
+pub let telemetry_sdk_language : String
+
+pub let telemetry_sdk_name : String
+
+pub let telemetry_sdk_version : String
+
+pub let url_full : String
+
+pub let url_path : String
+
+pub let url_query : String
+
+pub let url_scheme : String
+
+pub let user_agent_original : String
+
 // Errors
 
 // Types and methods
+pub struct SchemaValidator {
+  deprecated : Map[String, String]
+  types : Map[String, ValueType]
+}
+pub fn SchemaValidator::new() -> Self
+pub fn SchemaValidator::validate(Self, Array[(String, ValueType)], required? : Array[String]) -> Array[Violation]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ValueType {
+  Str
+  Int
+  Double
+  Bool
+}
+pub fn ValueType::equal(Self, Self) -> Bool
+pub fn ValueType::not_equal(Self, Self) -> Bool
+pub fn ValueType::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Violation {
+  Deprecated(key~ : String, replacement~ : String)
+  WrongType(key~ : String, want~ : ValueType, got~ : ValueType)
+  Missing(key~ : String)
+}
+pub fn Violation::equal(Self, Self) -> Bool
+pub fn Violation::not_equal(Self, Self) -> Bool
+pub fn Violation::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

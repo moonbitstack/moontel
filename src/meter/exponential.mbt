@@ -40,8 +40,8 @@ pub fn exponential_index(value : Double, scale : Int32) -> Int32 {
 
 ///|
 /// The point an exponential histogram starts with: no bucket in use yet.
-fn exponential_empty(scale : Int32) -> @otlp.Point {
-  @otlp.ExponentialBuckets(
+fn exponential_empty(scale : Int32) -> Point {
+  ExponentialBuckets(
     scale~,
     zero_count=0L,
     positive_offset=0,
@@ -59,12 +59,12 @@ fn exponential_empty(scale : Int32) -> @otlp.Point {
 /// Add one measurement to an exponential histogram, merging buckets if the new one
 /// would take the count past `max_buckets`.
 fn exponential_record(
-  point : @otlp.Point,
+  point : Point,
   value : Double,
   max_buckets : Int32,
-) -> @otlp.Point {
+) -> Point {
   match point {
-    @otlp.ExponentialBuckets(
+    ExponentialBuckets(
       scale~,
       zero_count~,
       positive_offset~,
@@ -127,7 +127,7 @@ fn exponential_record(
         Some(current) => Some(if value > current { value } else { current })
         None => Some(value)
       }
-      @otlp.ExponentialBuckets(
+      ExponentialBuckets(
         scale~,
         zero_count~,
         positive_offset~,

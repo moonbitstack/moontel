@@ -2,148 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-/// Whether a data point counts from the start of the process or since the last
-/// export. OTLP names the two `AGGREGATION_TEMPORALITY_DELTA` (1) and
-/// `AGGREGATION_TEMPORALITY_CUMULATIVE` (2), and a reader has to know which one it
-/// is looking at before it can add two points together.
-#derive(Eq, Debug)
-pub(all) enum Temporality {
-  Delta
-  Cumulative
+pub using @meter {
+  type DataPoint,
+  type Exemplar,
+  type Metric,
+  type MetricKind,
+  type Point,
+  type Temporality,
+  temporality_code,
 }
-
-///|
-pub extend Temporality with Eq::{equal, not_equal}
-
-///|
-pub extend Temporality with Debug::{to_repr}
-
-///|
-/// One measurement of one point.
-///
-/// The four shapes are the four ways OTLP carries a value: a double for a gauge or
-/// a sum, an integer for a counter a producer keeps whole, a set of buckets for a
-/// histogram, and quantiles for a summary. Which one a metric uses is fixed by its
-/// kind, not by the point.
-#derive(Eq, Debug)
-pub(all) enum Point {
-  AsDouble(Double)
-  AsInt(Int64)
-  /// A histogram: the finite upper bounds of its buckets, one more count than
-  /// there are bounds — the last count is everything above the last bound, which is
-  /// how OTLP states the `+Inf` bucket.
-  Buckets(
-    bounds~ : Array[Double],
-    counts~ : Array[Int64],
-    sum~ : Double,
-    count~ : Int64,
-    min~ : Double?,
-    max~ : Double?,
-  )
-  /// An exponential histogram: buckets whose width grows with the value, so a
-  /// measurement near zero can be told apart as finely as one near a million. A
-  /// bucket at index `i` covers `(2^(i/2^scale), 2^((i+1)/2^scale)]`, and only the
-  /// buckets in use are carried — `offset` is the index of the first one. The
-  /// negative side is mirrored, and measurements of exactly zero are counted
-  /// separately.
-  ExponentialBuckets(
-    scale~ : Int32,
-    zero_count~ : Int64,
-    positive_offset~ : Int32,
-    positive_counts~ : Array[Int64],
-    negative_offset~ : Int32,
-    negative_counts~ : Array[Int64],
-    sum~ : Double,
-    count~ : Int64,
-    min~ : Double?,
-    max~ : Double?,
-  )
-  Quantiles(quantiles~ : Array[(Double, Double)], sum~ : Double, count~ : Int64)
-}
-
-///|
-pub extend Point with Eq::{equal, not_equal}
-
-///|
-pub extend Point with Debug::{to_repr}
-
-///|
-/// A sample kept beside an aggregate: one measurement, when it was taken, and the
-/// trace it was taken in, so a reader can jump from a slow bucket to the request
-/// that filled it.
-#derive(Eq, Debug)
-pub(all) struct Exemplar {
-  time : Int64
-  value : Double
-  attributes : Array[(String, @trace.Value)]
-  trace_id : Bytes?
-  span_id : Bytes?
-}
-
-///|
-pub extend Exemplar with Eq::{equal, not_equal}
-
-///|
-pub extend Exemplar with Debug::{to_repr}
-
-///|
-/// A metric named `value`, taken at `time`, carrying the attributes that say which
-/// series it belongs to.
-#derive(Eq, Debug)
-pub(all) struct DataPoint {
-  attributes : Array[(String, @trace.Value)]
-  /// When the accumulation began, when the producer knows. A delta point has no
-  /// start of its own, and OTLP leaves the field out rather than inventing one.
-  start : Int64?
-  time : Int64
-  point : Point
-  exemplars : Array[Exemplar]
-  flags : Int32
-}
-
-///|
-pub extend DataPoint with Eq::{equal, not_equal}
-
-///|
-pub extend DataPoint with Debug::{to_repr}
-
-///|
-/// Which OTLP instrument a metric is exported as.
-///
-/// A counter and a monotonic sum are the same thing to a reader — a number that
-/// only goes up — so one variant carries both the temporality and the monotonic
-/// bit rather than four variants spelling out the combinations.
-#derive(Eq, Debug)
-pub(all) enum MetricKind {
-  Gauge
-  Sum(temporality~ : Temporality, monotonic~ : Bool)
-  Histogram(temporality~ : Temporality)
-  ExponentialHistogram(temporality~ : Temporality)
-  Summary
-}
-
-///|
-pub extend MetricKind with Eq::{equal, not_equal}
-
-///|
-pub extend MetricKind with Debug::{to_repr}
-
-///|
-/// One metric and the points it was measured at.
-#derive(Eq, Debug)
-pub(all) struct Metric {
-  name : String
-  description : String
-  unit : String
-  kind : MetricKind
-  points : Array[DataPoint]
-}
-
-///|
-pub extend Metric with Eq::{equal, not_equal}
-
-///|
-pub extend Metric with Debug::{to_repr}
 
 ///|
 /// Encode metrics as an OTLP/JSON `ExportMetricsServiceRequest`, the body
@@ -237,7 +104,6 @@ fn write_metric(w : JsonWriter, metric : Metric) -> Unit {
 }
 
 ///|
-/// A gauge or a summary body, which is a data-point list and nothing else.
 fn write_points(w : JsonWriter, points : Array[DataPoint]) -> Unit {
   w.open_object()
   w.name("dataPoints")
@@ -384,11 +250,6 @@ fn write_data_point(w : JsonWriter, data : DataPoint) -> Unit {
 }
 
 ///|
-/// One side of an exponential histogram: the index of its first bucket and one count
-/// per bucket in use.
-///
-/// A side with nothing in it still goes out as an empty pair, because the two sides
-/// are what a reader adds up and an absent one would have to be guessed as empty.
 fn write_exponential_buckets(
   w : JsonWriter,
   offset : Int32,
@@ -427,12 +288,4 @@ fn write_exemplar(w : JsonWriter, exemplar : Exemplar) -> Unit {
     _ => ()
   }
   w.close_object()
-}
-
-///|
-pub fn temporality_code(temporality : Temporality) -> Int32 {
-  match temporality {
-    Delta => 1
-    Cumulative => 2
-  }
 }

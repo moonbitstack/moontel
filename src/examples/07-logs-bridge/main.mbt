@@ -4,9 +4,9 @@ fn main {
   let ex = @propagate.Propagator::extract(@propagate.w3c_propagator, [
     ("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"),
   ])
-  // 2. Collect OTel LogRecords via @log.Recorder + @moonlog_bridge.Bridge
+  // 2. Collect OTel LogRecords via @log.Recorder + @bridge.Bridge
   let recorder = @log.Recorder::new()
-  let mut bridge = @moonlog_bridge.Bridge::new(
+  let mut bridge = @bridge.Bridge::new(
     sink=recorder,
     now=() => 1_700_000_000_000_000_000L,
     scope="checkout",

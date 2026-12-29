@@ -102,7 +102,7 @@
               <a href="#otlp-http">otlp-http <span data-count-for="otlp-http">—</span></a>
               <a href="#otlp-binary">otlp-binary <span data-count-for="otlp-binary">—</span></a>
               <a href="#otlp-p8s">otlp-p8s <span data-count-for="otlp-p8s">—</span></a>
-              <a href="#log-moonlog">log-moonlog <span data-count-for="log-moonlog">—</span></a>
+              <a href="#log-bridge">log-bridge <span data-count-for="log-bridge">—</span></a>
               <a href="#facade">moontel <span>facade</span></a>
             </nav>
             <p class="api-hint">
@@ -208,6 +208,13 @@
   </div>
   <div class="api-doc"><p>The list-members W3C Trace Context allows in one <code>tracestate</code> (§3.3.1).</p></div>
 </article>
+<article class="api-entry" id="trace-tracestate_with_threshold" data-name="tracestate_with_threshold">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">tracestate_with_threshold</code><code class="api-sig">(TraceState, Double) -&gt; TraceState raise Refused</code></span>
+  </div>
+  <div class="api-doc"><p>Insert OpenTelemetry probabilistic threshold <code>ot=th:&amp;lt;hex&amp;gt;</code> into <code>state</code>. A rate of <code>1.0</code> produces <code>th:0</code> (keep everything); smaller rates encode the rejection probability scaled to 16 bits.</p></div>
+</article>
 </div>
 <div class="api-group">
   <h3 class="api-group-title">Errors</h3>
@@ -255,6 +262,64 @@ than an id this library can guess at.</p>
 </div>
 <div class="api-group">
   <h3 class="api-group-title">Types and methods</h3>
+<article class="api-entry api-type" id="trace-AdaptiveSampler" data-name="AdaptiveSampler">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">AdaptiveSampler</code></span>
+    <span class="api-meta">Sampler</span>
+  </div>
+  <div class="api-doc"><p>Adaptive head sampler that adjusts sampling rate per operation using an EWMA of observed request rates against a target spans-per-window budget.</p>
+<p>The current threshold can also be encoded into W3C <code>tracestate</code> using the OpenTelemetry <code>ot=th:&amp;lt;hex&amp;gt;</code> format so downstream hops see the decision weight.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>target_per_window</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>min_rate</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>max_rate</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>alpha</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>counts</dt>
+      <dd>Map[String, Double]</dd>
+    </div>
+    <div>
+      <dt>rates</dt>
+      <dd>Map[String, Double]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="trace-AdaptiveSampler-new" data-name="AdaptiveSampler::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">AdaptiveSampler::new</code><code class="api-sig">(target_per_window? : Double, min_rate? : Double, max_rate? : Double, alpha? : Double) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="trace-AdaptiveSampler-rate_of" data-name="AdaptiveSampler::rate_of">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">AdaptiveSampler::rate_of</code><code class="api-sig">(Self, String) -&gt; Double</code></span>
+  </div>
+  <div class="api-doc"><p>Current sampling rate for <code>name</code>.</p></div>
+</article>
+<article class="api-entry api-method" id="trace-AdaptiveSampler-rotate" data-name="AdaptiveSampler::rotate">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">AdaptiveSampler::rotate</code><code class="api-sig">(Self) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Record the end of one sampling window, updating per-operation sampling rates with an exponential weighted moving average.</p></div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>description</code> · <code>should_sample</code> — derived, or required by an implementation above.</p>
+</article>
 <article class="api-entry api-type" id="trace-Always" data-name="Always">
   <div class="api-line">
     <span class="api-kind">struct</span>
@@ -263,6 +328,29 @@ than an id this library can guess at.</p>
   </div>
   <div class="api-doc"><p>Samples everything, whatever the parent said. The starting point for a service whose traffic is small enough to keep whole.</p></div>
   <p class="api-derived">Also on the type: <code>description</code> · <code>should_sample</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="trace-CompositeProcessor" data-name="CompositeProcessor">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">CompositeProcessor</code></span>
+    <span class="api-meta">SpanProcessor</span>
+  </div>
+  <div class="api-doc"><p>Runs several processors in order for each span lifecycle event.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>processors</dt>
+      <dd>Array[&amp;SpanProcessor]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="trace-CompositeProcessor-new" data-name="CompositeProcessor::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">CompositeProcessor::new</code><code class="api-sig">(Array[&amp;SpanProcessor]) -&gt; Self</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>flush</code> · <code>on_end</code> · <code>on_start</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="trace-Decision" data-name="Decision">
   <div class="api-line">
@@ -320,7 +408,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">Dropped</code></span>
     <span class="api-meta">Eq · Debug</span>
   </div>
-  <div class="api-doc"><p>How much a span gave up at its limits. OpenTelemetry asks for the counts rather than for the dropped values, so a reader can tell "this span had no attributes" from "this span had three hundred and we kept 128".</p></div>
+  <div class="api-doc"><p>How much a span gave up at its limits.</p></div>
   <dl class="api-fields">
     <div>
       <dt>attributes</dt>
@@ -343,7 +431,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">Event</code></span>
     <span class="api-meta">Eq · Debug</span>
   </div>
-  <div class="api-doc"><p>Something that happened during a span: a name, when it happened, and what it carried. Events keep the order they were added in, which for timestamps handed in by the caller is not necessarily the order of those timestamps.</p></div>
+  <div class="api-doc"><p>Something that happened during a span: a name, when it happened, and what it carried.</p></div>
   <dl class="api-fields">
     <div>
       <dt>name</dt>
@@ -408,7 +496,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">Link</code></span>
     <span class="api-meta">Eq · Debug</span>
   </div>
-  <div class="api-doc"><p>A causal relationship to another span that is not this one's parent — a batch item, a message consumed later, a fan-in. The linked context travels with the link so a reader can join the two traces.</p></div>
+  <div class="api-doc"><p>A causal relationship to another span that is not this one's parent.</p></div>
   <dl class="api-fields">
     <div>
       <dt>context</dt>
@@ -551,13 +639,35 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     </div>
   </dl>
 </article>
+<article class="api-entry api-type" id="trace-SimpleProcessor" data-name="SimpleProcessor">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">SimpleProcessor</code></span>
+    <span class="api-meta">SpanProcessor</span>
+  </div>
+  <div class="api-doc"><p>A processor that forwards every ended span directly to a <a href="#trace-Sink"><code>Sink</code></a>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>sink</dt>
+      <dd>&amp;Sink</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="trace-SimpleProcessor-new" data-name="SimpleProcessor::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SimpleProcessor::new</code><code class="api-sig">(sink~ : &amp;Sink) -&gt; Self</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>flush</code> · <code>on_end</code> · <code>on_start</code> — derived, or required by an implementation above.</p>
+</article>
 <article class="api-entry api-type" id="trace-Span" data-name="Span">
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Span</code></span>
   </div>
-  <div class="api-doc"><p>The span a caller holds: an identity fixed at creation, and fields that fill in until it is finished.</p>
-<p>Everything that changes after creation sits behind a <code>Ref</code>, so one span may be filled in from the task that opened it and read from another. A non-recording span — one the sampler dropped — accepts the same calls and forgets them, which is what lets instrumented code stay the same whatever the sampler decided.</p></div>
+  <div class="api-doc"><p>The span a caller holds: an identity fixed at creation, and fields that fill in until it is finished.</p></div>
   <dl class="api-fields">
     <div>
       <dt>context</dt>
@@ -622,14 +732,14 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::add_event</code><code class="api-sig">(Self, String, attributes? : Array[(String, Value)], at~ : Int64) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Add an event. <code>at</code> is the moment the caller says it happened, so a span recorded after the fact keeps its real timeline.</p></div>
+  <div class="api-doc"><p>Add an event.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-add_link" data-name="Span::add_link">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::add_link</code><code class="api-sig">(Self, Link) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Add a link to another span after creation, past the link limit being counted rather than applied.</p></div>
+  <div class="api-doc"><p>Add a link to another span after creation.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-attributes" data-name="Span::attributes">
   <div class="api-line">
@@ -643,7 +753,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::context</code><code class="api-sig">(Self) -&gt; TraceContext</code></span>
   </div>
-  <div class="api-doc"><p>The identity of the span. It does not change for the span's whole life and stays usable after it ends, because a later span may still name this one as its parent.</p></div>
+  <div class="api-doc"><p>The identity of the span.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-events" data-name="Span::events">
   <div class="api-line">
@@ -657,22 +767,21 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::finish</code><code class="api-sig">(Self, at~ : Int64) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Finish the span at <code>at</code>, handing it to the sink once.</p>
-<p>Finishing twice does nothing the second time, and finishing a span the sampler dropped hands nothing over. Child spans are untouched: they may still be running, and they keep naming this one as their parent.</p></div>
+  <div class="api-doc"><p>Finish the span at <code>at</code>, handing it to the sink once.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-is_ended" data-name="Span::is_ended">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::is_ended</code><code class="api-sig">(Self) -&gt; Bool</code></span>
   </div>
-  <div class="api-doc"><p>Whether the span has been finished. A finished span takes no more writes and is not handed to the sink a second time.</p></div>
+  <div class="api-doc"><p>Whether the span has been finished.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-is_recording" data-name="Span::is_recording">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::is_recording</code><code class="api-sig">(Self) -&gt; Bool</code></span>
   </div>
-  <div class="api-doc"><p>Whether the span is collecting anything: false after it ends, and false for a span the sampler dropped. Instrumented code can use it to skip building expensive attributes.</p></div>
+  <div class="api-doc"><p>Whether the span is collecting anything: false after it ends, and false for a span the sampler dropped.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-links" data-name="Span::links">
   <div class="api-line">
@@ -686,43 +795,42 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::name</code><code class="api-sig">(Self) -&gt; String</code></span>
   </div>
-  <div class="api-doc"><p>The name the span carries now, which <code>set_name</code> may have changed since it started.</p></div>
+  <div class="api-doc"><p>The name the span carries now.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-record_exception" data-name="Span::record_exception">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::record_exception</code><code class="api-sig">(Self, message~ : String, at~ : Int64, type_? : String, stacktrace? : String, attributes? : Array[(String, Value)]) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Record an error the way OpenTelemetry's exception conventions ask: an event named <code>exception</code> carrying <code>exception.type</code>, <code>exception.message</code> and <code>exception.stacktrace</code>, with any <code>attributes</code> of the caller's own taking precedence over those three.</p></div>
+  <div class="api-doc"><p>Record an error the way OpenTelemetry's exception conventions ask.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-set_attribute" data-name="Span::set_attribute">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::set_attribute</code><code class="api-sig">(Self, String, Value) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Set one attribute. A key already present is overwritten in place, so the attribute list keeps the order in which keys first appeared rather than the order of their last write.</p>
-<p>Past the attribute limit the write is dropped and counted rather than applied: a span with a runaway loop of attributes must not take the process down with it.</p></div>
+  <div class="api-doc"><p>Set one attribute. A key already present is overwritten in place.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-set_attributes" data-name="Span::set_attributes">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::set_attributes</code><code class="api-sig">(Self, Array[(String, Value)]) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Set several attributes at once, each following the same rule as <code>set_attribute</code>.</p></div>
+  <div class="api-doc"><p>Set several attributes at once.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-set_name" data-name="Span::set_name">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::set_name</code><code class="api-sig">(Self, String) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Rename the span. The sampler has already decided, so a better name found during the request cannot change that decision — it changes what the backend draws.</p></div>
+  <div class="api-doc"><p>Rename the span.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-set_status" data-name="Span::set_status">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Span::set_status</code><code class="api-sig">(Self, Status) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Set the status, judged against the order <code>Ok</code> above <code>Error</code> above <code>Unset</code>: <code>Unset</code> changes nothing, <code>Ok</code> is final, and a later <code>Error</code> replaces an earlier one so the message can improve.</p></div>
+  <div class="api-doc"><p>Set the status, judged against the order <code>Ok</code> above <code>Error</code> above <code>Unset</code>.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-Span-status" data-name="Span::status">
   <div class="api-line">
@@ -739,8 +847,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">SpanData</code></span>
     <span class="api-meta">Eq · Debug</span>
   </div>
-  <div class="api-doc"><p>A finished span, as a <a href="#trace-Sink"><code>Sink</code></a> receives it.</p>
-<p>It is a value, not a handle: everything in it is settled, and a sink may keep it, queue it or throw it away. Nothing here is normalised — a span may begin and end at the same nanosecond, and an event may carry a time outside the span.</p></div>
+  <div class="api-doc"><p>A finished span, as a <a href="#trace-Sink"><code>Sink</code></a> receives it.</p></div>
   <dl class="api-fields">
     <div>
       <dt>context</dt>
@@ -749,7 +856,6 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <div>
       <dt>parent</dt>
       <dd>Bytes?</dd>
-      <dd class="api-field-doc"><p>The parent's span id, or <code>None</code> for the first span of a trace. The parent's own context is deliberately not carried: a child needs the id to say where it hangs, and nothing else about the parent.</p></dd>
     </div>
     <div>
       <dt>name</dt>
@@ -794,14 +900,14 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">SpanData::duration</code><code class="api-sig">(Self) -&gt; Int64</code></span>
   </div>
-  <div class="api-doc"><p>How long the span lasted, in nanoseconds. Negative only if the caller handed in an end before the start, which is left as it came.</p></div>
+  <div class="api-doc"><p>How long the span lasted, in nanoseconds.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-SpanData-sampled" data-name="SpanData::sampled">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">SpanData::sampled</code><code class="api-sig">(Self) -&gt; Bool</code></span>
   </div>
-  <div class="api-doc"><p>Whether this span carries the <code>sampled</code> bit, which is the one thing a sink needs in order to choose between exporting and merely counting.</p></div>
+  <div class="api-doc"><p>Whether this span carries the <code>sampled</code> bit.</p></div>
 </article>
   </div>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
@@ -844,8 +950,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-meta">Eq · Debug · Show</span>
   </div>
   <div class="api-doc"><p>How the operation ended, as the caller judges it.</p>
-<p>The three values form a total order, <code>Ok</code> above <code>Error</code> above <code>Unset</code>, and a status is judged against that order rather than by "last write wins": <code>Ok</code> is final, <code>Error</code> may replace another <code>Error</code> because the message may improve, and <code>Unset</code> is what a span already has.</p>
-<p><code>Unset</code> means "the caller has no opinion", which is not a failure: an instrumentation library leaves it alone unless the semantic conventions say otherwise.</p></div>
+<p>The three values form a total order, <code>Ok</code> above <code>Error</code> above <code>Unset</code>, and a status is judged against that order rather than by "last write wins": <code>Ok</code> is final, <code>Error</code> may replace another <code>Error</code> because the message may improve, and <code>Unset</code> is what a span already has.</p></div>
   <div class="api-variants">
     <div class="api-variant">
       <code>Unset</code>
@@ -861,6 +966,107 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     </div>
   </div>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>output</code> · <code>to_repr</code> · <code>to_string</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="trace-TailSampler" data-name="TailSampler">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">TailSampler</code></span>
+    <span class="api-meta">Sink</span>
+  </div>
+  <div class="api-doc"><p>Bounded Sans-I/O tail sampler that buffers spans by <code>trace_id</code> before deciding whether to emit or discard each trace.</p>
+<p>Traces containing any <code>Status::Error</code> span, any span with duration &gt;= <code>slow_threshold_ns</code>, or any span matching <code>keep</code> are retained at 100%. All remaining healthy fast traces are sampled deterministically by <code>base_ratio</code>. Memory is strictly bounded by <code>max_traces</code>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>sink</dt>
+      <dd>&amp;Sink</dd>
+    </div>
+    <div>
+      <dt>max_traces</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>slow_threshold_ns</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>base_ratio</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>keep</dt>
+      <dd>(SpanData) -&gt; Bool</dd>
+    </div>
+    <div>
+      <dt>order</dt>
+      <dd>Array[String]</dd>
+    </div>
+    <div>
+      <dt>buckets</dt>
+      <dd>Map[String, TraceBucket]</dd>
+    </div>
+    <div>
+      <dt>retained</dt>
+      <dd>@ref.Ref[Int64]</dd>
+    </div>
+    <div>
+      <dt>dropped</dt>
+      <dd>@ref.Ref[Int64]</dd>
+    </div>
+    <div>
+      <dt>evicted</dt>
+      <dd>@ref.Ref[Int64]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="trace-TailSampler-complete" data-name="TailSampler::complete">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TailSampler::complete</code><code class="api-sig">(Self, Bytes) -&gt; Bool</code></span>
+  </div>
+  <div class="api-doc"><p>Decide and flush one trace by its <code>trace_id</code>, returning <code>true</code> if retained.</p></div>
+</article>
+<article class="api-entry api-method" id="trace-TailSampler-new" data-name="TailSampler::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TailSampler::new</code><code class="api-sig">(sink~ : &amp;Sink, max_traces? : Int32, slow_threshold_ns? : Int64, base_ratio? : Double, keep? : (SpanData) -&gt; Bool) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="trace-TailSampler-stats" data-name="TailSampler::stats">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TailSampler::stats</code><code class="api-sig">(Self) -&gt; TailStats</code></span>
+  </div>
+  <div class="api-doc"><p>Current buffer and decision counters.</p></div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>accept</code> · <code>flush</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="trace-TailStats" data-name="TailStats">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">TailStats</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Counters reported by <a href="#trace-TailSampler"><code>TailSampler</code></a>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>retained</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>dropped</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>evicted</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>active_traces</dt>
+      <dd>Int32</dd>
+    </div>
+  </dl>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="trace-TraceContext" data-name="TraceContext">
   <div class="api-line">
@@ -966,8 +1172,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TraceState::insert</code><code class="api-sig">(Self, key~ : String, value~ : String) -&gt; Self raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>The same state with <code>key</code> set to <code>value</code> as the member closest to this hop (W3C Trace Context §3.3.1): an existing member with that key is replaced rather than moved, and a list already at 32 members drops its rightmost.</p>
-<p>Building a header to send means adding your own entry to what came in, which is the one mutation a hop is allowed to make.</p></div>
+  <div class="api-doc"><p>The same state with <code>key</code> set to <code>value</code> as the member closest to this hop (W3C Trace Context §3.3.1): an existing member with that key is replaced rather than moved, and a list already at 32 members drops its rightmost.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-TraceState-is_empty" data-name="TraceState::is_empty">
   <div class="api-line">
@@ -989,9 +1194,7 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     <span class="api-call"><code class="api-name">TraceState::parse</code><code class="api-sig">(StringView) -&gt; Self raise Refused</code></span>
   </div>
   <div class="api-doc"><p>Parse a <code>tracestate</code> header value.</p>
-<p>Strict on purpose: a list-member that does not match the grammar or a list longer than 32 members refuses the whole header. A hop that kept the parseable half of a broken <code>tracestate</code> would hand the next hop something the sender never wrote, and W3C Trace Context §3.3.1 asks for the header to be dropped instead.</p>
-<p>The one place the reading is wider than §3.3.1's ABNF is the key: the W3C Trace Context's reference parser is followed there, so <code>foo@</code> and <code>foo@@bar</code> are list-members like any other. <code>check_key</code> says why, and says what is still out.</p>
-<p>A key that appears twice is the one thing handled member by member: the first member with that key wins and the later one is dropped, which is the choice W3C Trace Context level 2 allows ("pass the duplicate on as-is or drop one of them") and the one W3C Trace Context's reference parser makes.</p>
+<p>Strict on purpose: a list-member that does not match the grammar or a list longer than 32 members refuses the whole header.</p>
 <p>Whitespace before a member and after a value is dropped, as is whitespace around the commas; whitespace anywhere else is part of a key or a value that the grammar does not allow.</p></div>
 </article>
 <article class="api-entry api-method" id="trace-TraceState-to_header" data-name="TraceState::to_header">
@@ -1139,6 +1342,37 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
 </article>
   </div>
 </article>
+<article class="api-entry api-type" id="trace-SpanProcessor" data-name="SpanProcessor">
+  <div class="api-line">
+    <span class="api-kind">trait</span>
+    <span class="api-call"><code class="api-name">SpanProcessor</code></span>
+  </div>
+  <div class="api-doc"><p>Hook invoked when a span starts and when it finishes.</p>
+<p>Mirrors the OpenTelemetry <code>SpanProcessor</code> contract so callers can attach enrichment, redaction, metrics, or custom forwarding without wrapping <a href="#trace-Tracer"><code>Tracer</code></a>.</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="trace-SpanProcessor-on_start" data-name="SpanProcessor::on_start">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SpanProcessor::on_start</code><code class="api-sig">(Self, Span) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Called synchronously when a recording span starts.</p></div>
+</article>
+<article class="api-entry api-method" id="trace-SpanProcessor-on_end" data-name="SpanProcessor::on_end">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SpanProcessor::on_end</code><code class="api-sig">(Self, SpanData) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Called synchronously when a recording span finishes.</p></div>
+</article>
+<article class="api-entry api-method" id="trace-SpanProcessor-flush" data-name="SpanProcessor::flush">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SpanProcessor::flush</code><code class="api-sig">(Self) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Flush any buffered spans.</p></div>
+</article>
+  </div>
+</article>
 </div>
 <!-- END trace -->
               </div>
@@ -1161,6 +1395,22 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
 <!-- Generated by scripts/gen_api.py from pkg.generated.mbti and the documentation comments; do not edit by hand. -->
 <div class="api-group">
   <h3 class="api-group-title">Values</h3>
+<article class="api-entry" id="propagate-b3_propagator" data-name="b3_propagator">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">b3_propagator</code><code class="api-sig">: B3Propagator</code></span>
+  </div>
+  <div class="api-doc"><p>Zipkin B3 single-header (<code>b3</code>) and multi-header (<code>X-B3-*</code>) propagator.</p>
+<p>Supports both 64-bit (left-padded with 16 zero hex chars) and 128-bit trace identifiers so legacy B3 callers interoperate cleanly with W3C Trace Context.</p></div>
+</article>
+<article class="api-entry" id="propagate-b3_single_propagator" data-name="b3_single_propagator">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">b3_single_propagator</code><code class="api-sig">: B3Propagator</code></span>
+  </div>
+  <div class="api-doc"><p>Zipkin B3 single-header (<code>b3</code>) and multi-header (<code>X-B3-*</code>) propagator.</p>
+<p>Supports both 64-bit (left-padded with 16 zero hex chars) and 128-bit trace identifiers so legacy B3 callers interoperate cleanly with W3C Trace Context.</p></div>
+</article>
 <article class="api-entry" id="propagate-baggage_byte_limit" data-name="baggage_byte_limit">
   <div class="api-line">
     <span class="api-kind">let</span>
@@ -1213,6 +1463,14 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
   <div class="api-doc"><p>Put <code>extracted</code> back into <code>headers</code>: the propagation headers already there are removed and rewritten from the context and the bag, and everything else is left exactly as it was.</p>
 <p>Rewriting rather than appending is what makes this safe to call on a request that already carried a context — the one from the sender must not survive next to the one this hop decided on.</p></div>
 </article>
+<article class="api-entry" id="propagate-jaeger_propagator" data-name="jaeger_propagator">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">jaeger_propagator</code><code class="api-sig">: JaegerPropagator</code></span>
+  </div>
+  <div class="api-doc"><p>CNCF Jaeger (<code>uber-trace-id</code> and <code>uberctx-*</code>) propagator.</p>
+<p>Format: <code>{trace-id}:{span-id}:{parent-span-id}:{flags}</code> where <code>trace-id</code> is 1..32 hex chars (left-padded to 32) and <code>span-id</code> is 1..16 hex chars (left-padded to 16).</p></div>
+</article>
 <article class="api-entry" id="propagate-parse" data-name="parse">
   <div class="api-line">
     <span class="api-kind">fn</span>
@@ -1264,6 +1522,30 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
 </div>
 <div class="api-group">
   <h3 class="api-group-title">Types and methods</h3>
+<article class="api-entry api-type" id="propagate-B3Propagator" data-name="B3Propagator">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">B3Propagator</code></span>
+    <span class="api-meta">Propagator</span>
+  </div>
+  <div class="api-doc"><p>Zipkin B3 single-header (<code>b3</code>) and multi-header (<code>X-B3-*</code>) propagator.</p>
+<p>Supports both 64-bit (left-padded with 16 zero hex chars) and 128-bit trace identifiers so legacy B3 callers interoperate cleanly with W3C Trace Context.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>single</dt>
+      <dd>Bool</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="propagate-B3Propagator-new" data-name="B3Propagator::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">B3Propagator::new</code><code class="api-sig">(single? : Bool) -&gt; Self</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>extract</code> · <code>fields</code> · <code>inject</code> — derived, or required by an implementation above.</p>
+</article>
 <article class="api-entry api-type" id="propagate-Baggage" data-name="Baggage">
   <div class="api-line">
     <span class="api-kind">struct</span>
@@ -1367,6 +1649,16 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
     </div>
   </dl>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="propagate-JaegerPropagator" data-name="JaegerPropagator">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">JaegerPropagator</code></span>
+    <span class="api-meta">Propagator</span>
+  </div>
+  <div class="api-doc"><p>CNCF Jaeger (<code>uber-trace-id</code> and <code>uberctx-*</code>) propagator.</p>
+<p>Format: <code>{trace-id}:{span-id}:{parent-span-id}:{flags}</code> where <code>trace-id</code> is 1..32 hex chars (left-padded to 32) and <code>span-id</code> is 1..16 hex chars (left-padded to 16).</p></div>
+  <p class="api-derived">Also on the type: <code>extract</code> · <code>fields</code> · <code>inject</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="propagate-Member" data-name="Member">
   <div class="api-line">
@@ -2161,6 +2453,27 @@ sink, and the <code>sampled</code> bit stays clear so its children are dropped t
   </div>
   <div class="api-doc"><p>The coarsest scale the SDK defines. At <code>-10</code> a bucket spans a ratio of <code>2^1024</code>, which is wider than the range of a double, so the whole positive range is one bucket.</p></div>
 </article>
+<article class="api-entry" id="meter-moonbit_scope" data-name="moonbit_scope">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">moonbit_scope</code><code class="api-sig">: Scope</code></span>
+  </div>
+  <div class="api-doc"><p>Default instrumentation scope for this library.</p></div>
+</article>
+<article class="api-entry" id="meter-temporality_code" data-name="temporality_code">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">temporality_code</code><code class="api-sig">(Temporality) -&gt; Int32</code></span>
+  </div>
+  <div class="api-doc"><p>OTLP numeric encoding for aggregation temporality.</p></div>
+</article>
+<article class="api-entry" id="meter-unknown_service" data-name="unknown_service">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">unknown_service</code><code class="api-sig">: Resource</code></span>
+  </div>
+  <div class="api-doc"><p>Default resource with <code>service.name = "unknown_service"</code>.</p></div>
+</article>
 </div>
 <div class="api-group">
   <h3 class="api-group-title">Errors</h3>
@@ -2321,8 +2634,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Counter::add</code><code class="api-sig">(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Add a non-negative amount.</p>
-<p>A negative or non-finite amount is ignored: the specification says a counter's measurements are non-negative, and a value that cannot be written to the wire is not a value to accumulate. No error is raised on a hot measurement path.</p></div>
+  <div class="api-doc"><p>Add a non-negative amount. Negative or non-finite values are ignored.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Counter-inc" data-name="Counter::inc">
   <div class="api-line">
@@ -2332,6 +2644,72 @@ more buckets a given range of measurements takes.</p>
   <div class="api-doc"><p>Add one.</p></div>
 </article>
   </div>
+</article>
+<article class="api-entry api-type" id="meter-DataPoint" data-name="DataPoint">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">DataPoint</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>A metric point carrying attributes, timestamps, value, and exemplars.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>attributes</dt>
+      <dd>Array[(String, @trace.Value)]</dd>
+    </div>
+    <div>
+      <dt>start</dt>
+      <dd>Int64?</dd>
+    </div>
+    <div>
+      <dt>time</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>point</dt>
+      <dd>Point</dd>
+    </div>
+    <div>
+      <dt>exemplars</dt>
+      <dd>Array[Exemplar]</dd>
+    </div>
+    <div>
+      <dt>flags</dt>
+      <dd>Int32</dd>
+    </div>
+  </dl>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="meter-Exemplar" data-name="Exemplar">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Exemplar</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>A sample kept beside an aggregate, optionally linked to a trace.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>time</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>value</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>attributes</dt>
+      <dd>Array[(String, @trace.Value)]</dd>
+    </div>
+    <div>
+      <dt>trace_id</dt>
+      <dd>Bytes?</dd>
+    </div>
+    <div>
+      <dt>span_id</dt>
+      <dd>Bytes?</dd>
+    </div>
+  </dl>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="meter-ExemplarFilter" data-name="ExemplarFilter">
   <div class="api-line">
@@ -2380,8 +2758,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">ExponentialHistogram::record</code><code class="api-sig">(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Record one measurement into the exponential bucket that contains it.</p>
-<p>A bucket grows with the value it holds, so a millisecond and a minute are both resolved finely with one set of buckets; when the measurements spread out enough to need more than <code>max_buckets</code>, neighbouring buckets merge and the scale drops. The scale a point was written at is on the point, so a reader never has to guess it.</p></div>
+  <div class="api-doc"><p>Record one measurement into the exponential bucket that contains it.</p></div>
 </article>
   </div>
 </article>
@@ -2407,7 +2784,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Gauge::set</code><code class="api-sig">(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Replace the value of this series. A gauge keeps the most recent measurement; two writes to the same attributes do not add up.</p></div>
+  <div class="api-doc"><p>Replace the value of this series.</p></div>
 </article>
   </div>
 </article>
@@ -2433,8 +2810,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Histogram::record</code><code class="api-sig">(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Record one measurement into the bucket whose upper bound contains it.</p>
-<p>The point also keeps <code>sum</code>, <code>count</code>, <code>min</code> and <code>max</code>, which the OTLP histogram data point carries so a backend can compute a mean or show the range without guessing from the buckets.</p></div>
+  <div class="api-doc"><p>Record one measurement into the bucket whose upper bound contains it.</p></div>
 </article>
   </div>
 </article>
@@ -2443,7 +2819,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Instrument</code></span>
   </div>
-  <div class="api-doc"><p>What every stream of one name shares.</p></div>
+  <div class="api-doc"><p>Shared state behind all handles for one registered instrument name.</p></div>
   <dl class="api-fields">
     <div>
       <dt>name</dt>
@@ -2475,7 +2851,7 @@ more buckets a given range of measurements takes.</p>
     </div>
     <div>
       <dt>temporality</dt>
-      <dd>@otlp.Temporality</dd>
+      <dd>Temporality</dd>
     </div>
     <div>
       <dt>exemplar</dt>
@@ -2496,7 +2872,6 @@ more buckets a given range of measurements takes.</p>
     <div>
       <dt>observe</dt>
       <dd>((Observer) -&gt; Unit)?</dd>
-      <dd class="api-field-doc"><p>The callback an observable instrument reports through, run once per collection.</p></dd>
     </div>
     <div>
       <dt>streams</dt>
@@ -2558,8 +2933,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Meter</code></span>
   </div>
-  <div class="api-doc"><p>A meter naming the instrumentation scope its instruments belong to.</p>
-<p>Several parts of a program can each have a meter. The scope is a local identity — <code>scope</code> reads it back — while the name an exporter puts on the wire is the exporter's own <code>scope~</code>; a program that needs two scope names on the wire makes two providers and two exporters.</p></div>
+  <div class="api-doc"><p>A meter naming the instrumentation scope its instruments belong to.</p></div>
   <dl class="api-fields">
     <div>
       <dt>provider</dt>
@@ -2567,7 +2941,7 @@ more buckets a given range of measurements takes.</p>
     </div>
     <div>
       <dt>scope</dt>
-      <dd>@otlp.Scope</dd>
+      <dd>Scope</dd>
     </div>
   </dl>
   <div class="api-methods">
@@ -2576,56 +2950,54 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::counter</code><code class="api-sig">(Self, String, description? : String, unit? : String) -&gt; Counter raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A monotonic sum, written as the program runs. <code>add</code> with a negative amount is ignored.</p></div>
+  <div class="api-doc"><p>A monotonic sum, written as the program runs.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-exponential_histogram" data-name="Meter::exponential_histogram">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::exponential_histogram</code><code class="api-sig">(Self, String, description? : String, unit? : String, scale? : Int32, max_buckets? : Int32) -&gt; ExponentialHistogram raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A distribution whose buckets follow the measurements.</p>
-<p><code>scale</code> is where it starts — 20 is the finest the SDK defines, and each step down halves the resolution and doubles what one bucket covers — and <code>max_buckets</code> is how many buckets it may use before the scale drops, 160 by default. The point carries the scale it ended at, so a reader never has to guess what a bucket index means.</p></div>
+  <div class="api-doc"><p>A distribution whose buckets follow the measurements.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-gauge" data-name="Meter::gauge">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::gauge</code><code class="api-sig">(Self, String, description? : String, unit? : String) -&gt; Gauge raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>The most recent value of a series, written as the program runs.</p></div>
+  <div class="api-doc"><p>The most recent value of a series.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-histogram" data-name="Meter::histogram">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::histogram</code><code class="api-sig">(Self, String, description? : String, unit? : String, bounds? : Array[Double]) -&gt; Histogram raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A distribution over <code>bounds</code>, which default to the OpenTelemetry SDK's explicit bucket boundaries. The unit on the instrument is the unit of every boundary and of every recorded value.</p></div>
+  <div class="api-doc"><p>A distribution over explicit bucket boundaries.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-observable_counter" data-name="Meter::observable_counter">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::observable_counter</code><code class="api-sig">(Self, String, description? : String, unit? : String, observe~ : (Observer) -&gt; Unit) -&gt; ObservableCounter raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A monotonic sum whose value is reported when the metrics are collected.</p>
-<p>The callback runs once per collection and reports the totals that are true at that moment. A cumulative reader sees the total; a delta reader sees what changed since the last export.</p></div>
+  <div class="api-doc"><p>A monotonic sum reported at collection time.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-observable_gauge" data-name="Meter::observable_gauge">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::observable_gauge</code><code class="api-sig">(Self, String, description? : String, unit? : String, observe~ : (Observer) -&gt; Unit) -&gt; ObservableGauge raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A value reported when the metrics are collected, such as a queue depth or a temperature: a number that is what it is rather than a total of anything.</p></div>
+  <div class="api-doc"><p>A value reported at collection time.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-observable_up_down_counter" data-name="Meter::observable_up_down_counter">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::observable_up_down_counter</code><code class="api-sig">(Self, String, description? : String, unit? : String, observe~ : (Observer) -&gt; Unit) -&gt; ObservableUpDownCounter raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A sum either sign of which is reported when the metrics are collected.</p></div>
+  <div class="api-doc"><p>A sum either sign of which is reported at collection time.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-Meter-scope" data-name="Meter::scope">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Meter::scope</code><code class="api-sig">(Self) -&gt; @otlp.Scope</code></span>
+    <span class="api-call"><code class="api-name">Meter::scope</code><code class="api-sig">(Self) -&gt; Scope</code></span>
   </div>
   <div class="api-doc"><p>The scope this meter names.</p></div>
 </article>
@@ -2634,7 +3006,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Meter::up_down_counter</code><code class="api-sig">(Self, String, description? : String, unit? : String) -&gt; UpDownCounter raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A sum that may go up or down, written as the program runs.</p></div>
+  <div class="api-doc"><p>A sum that may go up or down.</p></div>
 </article>
   </div>
 </article>
@@ -2680,13 +3052,11 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">MeterProvider</code></span>
   </div>
-  <div class="api-doc"><p>Where instruments are registered and where their accumulations are collected.</p>
-<p>The provider holds no resource and no scope of its own: those belong to the exporter, which is the same object a program already hands its spans and logs. Metrics therefore travel under the same resource, the same transport, the same batching and the same retry policy as the other two signals.</p>
-<p>It reads no clock. <code>now</code> is the caller's, and <code>collect</code> is given the instant the points are dated with, so a replay can produce the timeline it chooses.</p></div>
+  <div class="api-doc"><p>Where instruments are registered and where their accumulations are collected.</p></div>
   <dl class="api-fields">
     <div>
       <dt>sink</dt>
-      <dd>&amp;@otlp.MetricSink</dd>
+      <dd>&amp;MetricSink</dd>
     </div>
     <div>
       <dt>now</dt>
@@ -2694,7 +3064,7 @@ more buckets a given range of measurements takes.</p>
     </div>
     <div>
       <dt>temporality</dt>
-      <dd>@otlp.Temporality</dd>
+      <dd>Temporality</dd>
     </div>
     <div>
       <dt>limits</dt>
@@ -2725,46 +3095,40 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry api-method" id="meter-MeterProvider-collect" data-name="MeterProvider::collect">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MeterProvider::collect</code><code class="api-sig">(Self, at~ : Int64) -&gt; Array[@otlp.Metric]</code></span>
+    <span class="api-call"><code class="api-name">MeterProvider::collect</code><code class="api-sig">(Self, at~ : Int64) -&gt; Array[Metric]</code></span>
   </div>
-  <div class="api-doc"><p>The metrics as they stand, dated <code>at</code>, in registration order.</p>
-<p>An observable instrument's callback is run first, because its value is defined as what the callback says at that moment; every instrument then contributes one metric per stream. Collection does not clear a cumulative reader's numbers, so the same points can be read again or handed to more than one sink. <code>emit</code> is the call that also writes them to the sink.</p></div>
+  <div class="api-doc"><p>The metrics as they stand, dated <code>at</code>, in registration order.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-dropped" data-name="MeterProvider::dropped">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MeterProvider::dropped</code><code class="api-sig">(Self) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>How many measurements were dropped because a cardinality limit was reached.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-emit" data-name="MeterProvider::emit">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MeterProvider::emit</code><code class="api-sig">(Self, at~ : Int64) -&gt; Array[@otlp.Metric]</code></span>
+    <span class="api-call"><code class="api-name">MeterProvider::emit</code><code class="api-sig">(Self, at~ : Int64) -&gt; Array[Metric]</code></span>
   </div>
-  <div class="api-doc"><p>Collect and hand every metric to the sink.</p>
-<p>With delta temporality the accumulations are cleared afterwards, so one measurement is never counted in two consecutive exports. With cumulative temporality they are kept, and a restart of the process is what resets them.</p></div>
+  <div class="api-doc"><p>Collect and hand every metric to the sink.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-exemplar_filter" data-name="MeterProvider::exemplar_filter">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MeterProvider::exemplar_filter</code><code class="api-sig">(Self) -&gt; ExemplarFilter</code></span>
   </div>
-  <div class="api-doc"><p>Which measurements this provider keeps as exemplars.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-len" data-name="MeterProvider::len">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MeterProvider::len</code><code class="api-sig">(Self) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>How many instruments are registered.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-limits" data-name="MeterProvider::limits">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MeterProvider::limits</code><code class="api-sig">(Self) -&gt; MeterLimits</code></span>
   </div>
-  <div class="api-doc"><p>The limits this provider's instruments were built with.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-meter" data-name="MeterProvider::meter">
   <div class="api-line">
@@ -2776,27 +3140,126 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry api-method" id="meter-MeterProvider-new" data-name="MeterProvider::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MeterProvider::new</code><code class="api-sig">(sink~ : &amp;@otlp.MetricSink, now~ : () -&gt; Int64, temporality? : @otlp.Temporality, limits? : MeterLimits, exemplar? : ExemplarFilter, current? : () -&gt; @trace.TraceContext?, views? : Array[View], start? : Int64) -&gt; Self</code></span>
+    <span class="api-call"><code class="api-name">MeterProvider::new</code><code class="api-sig">(sink~ : &amp;MetricSink, now~ : () -&gt; Int64, temporality? : Temporality, limits? : MeterLimits, exemplar? : ExemplarFilter, current? : () -&gt; @trace.TraceContext?, views? : Array[View], start? : Int64) -&gt; Self</code></span>
   </div>
-  <div class="api-doc"><p>A provider writing finished metrics to <code>sink</code>, timed by <code>now</code>.</p>
-<p><code>temporality</code> is the reader's choice: cumulative is what the OTLP exporters of most backends want, delta is what a Prometheus-style scraper wants. <code>start</code> is when the process began accumulating, in nanoseconds; it defaults to the first reading of <code>now</code>.</p>
-<p><code>views</code> is how a program decides what the metrics look like without touching the call sites — a name, a description, which attributes survive, how the measurements are aggregated, or that an instrument is not wanted at all. <code>exemplar</code> says which measurements are worth keeping beside a bucket, and <code>current</code> says which span a measurement belongs to when the call site does not name one: hand it the span the request is in, and an exemplar points at that request.</p></div>
+  <div class="api-doc"><p>A provider writing finished metrics to <code>sink</code>, timed by <code>now</code>.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-temporality" data-name="MeterProvider::temporality">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MeterProvider::temporality</code><code class="api-sig">(Self) -&gt; @otlp.Temporality</code></span>
+    <span class="api-call"><code class="api-name">MeterProvider::temporality</code><code class="api-sig">(Self) -&gt; Temporality</code></span>
   </div>
-  <div class="api-doc"><p>Which temporality this provider exports.</p></div>
 </article>
 <article class="api-entry api-method" id="meter-MeterProvider-views" data-name="MeterProvider::views">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MeterProvider::views</code><code class="api-sig">(Self) -&gt; Array[View]</code></span>
   </div>
-  <div class="api-doc"><p>The views this provider applies to the instruments registered with it.</p></div>
 </article>
   </div>
+</article>
+<article class="api-entry api-type" id="meter-Metric" data-name="Metric">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Metric</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>One metric family and all points measured under it.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>name</dt>
+      <dd>String</dd>
+    </div>
+    <div>
+      <dt>description</dt>
+      <dd>String</dd>
+    </div>
+    <div>
+      <dt>unit</dt>
+      <dd>String</dd>
+    </div>
+    <div>
+      <dt>kind</dt>
+      <dd>MetricKind</dd>
+    </div>
+    <div>
+      <dt>points</dt>
+      <dd>Array[DataPoint]</dd>
+    </div>
+  </dl>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="meter-MetricKind" data-name="MetricKind">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">MetricKind</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Which OTLP instrument a metric is exported as.</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>Gauge</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Sum(temporality~ : Temporality, monotonic~ : Bool)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Histogram(temporality~ : Temporality)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>ExponentialHistogram(temporality~ : Temporality)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Summary</code>
+      <p></p>
+    </div>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="meter-MetricRecorder" data-name="MetricRecorder">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">MetricRecorder</code></span>
+    <span class="api-meta">MetricSink</span>
+  </div>
+  <div class="api-doc"><p>Keeps metrics in memory in arrival order.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>metrics</dt>
+      <dd>@ref.Ref[Array[Metric]]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="meter-MetricRecorder-len" data-name="MetricRecorder::len">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricRecorder::len</code><code class="api-sig">(Self) -&gt; Int32</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-MetricRecorder-metrics" data-name="MetricRecorder::metrics">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricRecorder::metrics</code><code class="api-sig">(Self) -&gt; Array[Metric]</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-MetricRecorder-new" data-name="MetricRecorder::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricRecorder::new</code><code class="api-sig">() -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-MetricRecorder-take" data-name="MetricRecorder::take">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricRecorder::take</code><code class="api-sig">(Self) -&gt; Array[Metric]</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>accept</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="meter-ObservableCounter" data-name="ObservableCounter">
   <div class="api-line">
@@ -2854,8 +3317,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Observer</code></span>
   </div>
-  <div class="api-doc"><p>What an observable instrument's callback writes through.</p>
-<p>The observer is handed to the callback at the moment of collection and is only valid then: it writes into the series that collection is reading, so a value reported while nothing is being collected would have nowhere to go. Keeping it a value passed in — rather than a global the callback has to find — is what makes two providers in one process independent.</p></div>
+  <div class="api-doc"><p>What an observable instrument's callback writes through.</p></div>
   <dl class="api-fields">
     <div>
       <dt>provider</dt>
@@ -2872,18 +3334,119 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Observer::observe</code><code class="api-sig">(Self, Double, attributes? : Attributes, at? : Int64, context? : @trace.TraceContext) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Report the value of this series as it stands now.</p>
-<p>The callback of an observable counter runs at each collection, and what it observes replaces what was observed before: the value is a total, not an increment. A delta reader is given the difference between two collections, which is what makes an observed total usable by a scraper that wants per-interval numbers.</p></div>
+  <div class="api-doc"><p>Report the value of this series as it stands now.</p></div>
 </article>
   </div>
+</article>
+<article class="api-entry api-type" id="meter-Point" data-name="Point">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">Point</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>One measurement of one point.</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>AsDouble(Double)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>AsInt(Int64)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Buckets(bounds~ : Array[Double], counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>ExponentialBuckets(scale~ : Int32, zero_count~ : Int64, positive_offset~ : Int32, positive_counts~ : Array[Int64], negative_offset~ : Int32, negative_counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Quantiles(quantiles~ : Array[(Double, Double)], sum~ : Double, count~ : Int64)</code>
+      <p></p>
+    </div>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="meter-Resource" data-name="Resource">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Resource</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>What produced the telemetry: the service, the host, the deployment.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>attributes</dt>
+      <dd>Array[(String, @trace.Value)]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="meter-Resource-get" data-name="Resource::get">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Resource::get</code><code class="api-sig">(Self, String) -&gt; @trace.Value?</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-Resource-new" data-name="Resource::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Resource::new</code><code class="api-sig">(attributes~ : Array[(String, @trace.Value)]) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-Resource-of_service" data-name="Resource::of_service">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Resource::of_service</code><code class="api-sig">(String) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="meter-Resource-with_attribute" data-name="Resource::with_attribute">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Resource::with_attribute</code><code class="api-sig">(Self, String, @trace.Value) -&gt; Self</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="meter-Scope" data-name="Scope">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Scope</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>The instrumentation scope: which library produced the telemetry.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>name</dt>
+      <dd>String</dd>
+    </div>
+    <div>
+      <dt>version</dt>
+      <dd>String?</dd>
+    </div>
+    <div>
+      <dt>attributes</dt>
+      <dd>Array[(String, @trace.Value)]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="meter-Scope-new" data-name="Scope::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Scope::new</code><code class="api-sig">(name~ : String, version? : String, attributes? : Array[(String, @trace.Value)]) -&gt; Self</code></span>
+  </div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="meter-Series" data-name="Series">
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Series</code></span>
   </div>
-  <div class="api-doc"><p>One series of one stream: its attribute set, when it began, and the accumulated point that will be exported.</p>
-<p>The point is the OTLP shape itself. Accumulating it in place means collection has nothing to translate, and the JSON and protobuf encoders see the same numbers a hand-built metric would carry.</p></div>
+  <div class="api-doc"><p>One series of one stream: its attribute set, start time, accumulated point, and recent exemplars.</p></div>
   <dl class="api-fields">
     <div>
       <dt>attributes</dt>
@@ -2899,16 +3462,15 @@ more buckets a given range of measurements takes.</p>
     </div>
     <div>
       <dt>point</dt>
-      <dd>@otlp.Point</dd>
+      <dd>Point</dd>
     </div>
     <div>
       <dt>exemplars</dt>
-      <dd>Array[@otlp.Exemplar]</dd>
+      <dd>Array[Exemplar]</dd>
     </div>
     <div>
       <dt>reported</dt>
       <dd>Double?</dd>
-      <dd class="api-field-doc"><p>What an observable instrument reported at the last export, so a delta reader sees the change rather than the total. Unused by the synchronous instruments, whose delta is the accumulation since the last export.</p></dd>
     </div>
   </dl>
 </article>
@@ -2917,8 +3479,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Stream</code></span>
   </div>
-  <div class="api-doc"><p>One way of seeing an instrument: its name, its aggregation, which attributes survive, and the series written under it.</p>
-<p>An instrument with no view over it has one stream, which is the instrument as it was registered. A view that renames it, aggregates it differently or drops some attributes adds a stream of its own, so the same measurement can reach a backend twice — once coarse and once fine — without being recorded twice.</p></div>
+  <div class="api-doc"><p>One way of seeing an instrument: its name, aggregation, allowed attributes, and accumulated series.</p></div>
   <dl class="api-fields">
     <div>
       <dt>name</dt>
@@ -2941,6 +3502,25 @@ more buckets a given range of measurements takes.</p>
       <dd>Array[Series]</dd>
     </div>
   </dl>
+</article>
+<article class="api-entry api-type" id="meter-Temporality" data-name="Temporality">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">Temporality</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Whether a data point counts from the start of the process or since the last export (<code>Delta</code> = 1, <code>Cumulative</code> = 2 in OTLP).</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>Delta</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Cumulative</code>
+      <p></p>
+    </div>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="meter-UpDownCounter" data-name="UpDownCounter">
   <div class="api-line">
@@ -3016,6 +3596,24 @@ more buckets a given range of measurements takes.</p>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 </div>
+<div class="api-group">
+  <h3 class="api-group-title">Traits</h3>
+<article class="api-entry api-type" id="meter-MetricSink" data-name="MetricSink">
+  <div class="api-line">
+    <span class="api-kind">trait</span>
+    <span class="api-call"><code class="api-name">MetricSink</code></span>
+  </div>
+  <div class="api-doc"><p>Where finished metrics go.</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="meter-MetricSink-accept" data-name="MetricSink::accept">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricSink::accept</code><code class="api-sig">(Self, Metric) -&gt; Unit</code></span>
+  </div>
+</article>
+  </div>
+</article>
+</div>
 <!-- END meter -->
               </div>
             </section>
@@ -3034,6 +3632,85 @@ more buckets a given range of measurements takes.</p>
 <!-- Generated by scripts/gen_api.py from pkg.generated.mbti and the documentation comments; do not edit by hand. -->
 <div class="api-group">
   <h3 class="api-group-title">Values</h3>
+<article class="api-entry" id="semconv-client_address" data-name="client_address">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">client_address</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-client_port" data-name="client_port">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">client_port</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_client_operation_duration" data-name="db_client_operation_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_client_operation_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_collection_name" data-name="db_collection_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_collection_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_namespace" data-name="db_namespace">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_namespace</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_operation_name" data-name="db_operation_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_operation_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_query_summary" data-name="db_query_summary">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_query_summary</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_query_text" data-name="db_query_text">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_query_text</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_response_returned_rows" data-name="db_response_returned_rows">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_response_returned_rows</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_response_status_code" data-name="db_response_status_code">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_response_status_code</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-db_system_name" data-name="db_system_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">db_system_name</code><code class="api-sig">: String</code></span>
+  </div>
+  <div class="api-doc"><p>Stable OpenTelemetry Database semantic convention attributes.</p></div>
+</article>
+<article class="api-entry" id="semconv-deployment_environment_name" data-name="deployment_environment_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">deployment_environment_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-error_type" data-name="error_type">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">error_type</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
 <article class="api-entry" id="semconv-gen_ai_agent_description" data-name="gen_ai_agent_description">
   <div class="api-line">
     <span class="api-kind">let</span>
@@ -3944,6 +4621,384 @@ more buckets a given range of measurements takes.</p>
   </div>
   <div class="api-doc"><p><code>gen_ai.user_speech.internal</code>.</p></div>
 </article>
+<article class="api-entry" id="semconv-http_client_request_duration" data-name="http_client_request_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_client_request_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_request_body_size" data-name="http_request_body_size">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_request_body_size</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_request_method" data-name="http_request_method">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_request_method</code><code class="api-sig">: String</code></span>
+  </div>
+  <div class="api-doc"><p>Stable OpenTelemetry HTTP, URL, server, client, and network attributes.</p></div>
+</article>
+<article class="api-entry" id="semconv-http_request_method_original" data-name="http_request_method_original">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_request_method_original</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_request_resend_count" data-name="http_request_resend_count">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_request_resend_count</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_response_body_size" data-name="http_response_body_size">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_response_body_size</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_response_status_code" data-name="http_response_status_code">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_response_status_code</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_route" data-name="http_route">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_route</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-http_server_request_duration" data-name="http_server_request_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">http_server_request_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_client_operation_duration" data-name="messaging_client_operation_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_client_operation_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_consumer_group_name" data-name="messaging_consumer_group_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_consumer_group_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_destination_name" data-name="messaging_destination_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_destination_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_destination_template" data-name="messaging_destination_template">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_destination_template</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_message_body_size" data-name="messaging_message_body_size">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_message_body_size</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_message_id" data-name="messaging_message_id">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_message_id</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_operation_name" data-name="messaging_operation_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_operation_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_operation_type" data-name="messaging_operation_type">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_operation_type</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-messaging_system" data-name="messaging_system">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">messaging_system</code><code class="api-sig">: String</code></span>
+  </div>
+  <div class="api-doc"><p>Stable OpenTelemetry Messaging semantic convention attributes.</p></div>
+</article>
+<article class="api-entry" id="semconv-network_peer_address" data-name="network_peer_address">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">network_peer_address</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-network_peer_port" data-name="network_peer_port">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">network_peer_port</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-network_protocol_name" data-name="network_protocol_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">network_protocol_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-network_protocol_version" data-name="network_protocol_version">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">network_protocol_version</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-network_transport" data-name="network_transport">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">network_transport</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_client_duration" data-name="rpc_client_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_client_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_grpc_request_metadata" data-name="rpc_grpc_request_metadata">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_grpc_request_metadata</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_grpc_status_code" data-name="rpc_grpc_status_code">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_grpc_status_code</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_message_compressed_size" data-name="rpc_message_compressed_size">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_message_compressed_size</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_message_id" data-name="rpc_message_id">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_message_id</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_message_type" data-name="rpc_message_type">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_message_type</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_message_uncompressed_size" data-name="rpc_message_uncompressed_size">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_message_uncompressed_size</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_method" data-name="rpc_method">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_method</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_server_duration" data-name="rpc_server_duration">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_server_duration</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_service" data-name="rpc_service">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_service</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-rpc_system" data-name="rpc_system">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">rpc_system</code><code class="api-sig">: String</code></span>
+  </div>
+  <div class="api-doc"><p>Stable OpenTelemetry RPC semantic convention attributes and metric names.</p></div>
+</article>
+<article class="api-entry" id="semconv-server_address" data-name="server_address">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">server_address</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-server_port" data-name="server_port">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">server_port</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-service_instance_id" data-name="service_instance_id">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">service_instance_id</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-service_name" data-name="service_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">service_name</code><code class="api-sig">: String</code></span>
+  </div>
+  <div class="api-doc"><p>Stable OpenTelemetry Service, Deployment, Error, and Telemetry attributes.</p></div>
+</article>
+<article class="api-entry" id="semconv-service_namespace" data-name="service_namespace">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">service_namespace</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-service_version" data-name="service_version">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">service_version</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-telemetry_sdk_language" data-name="telemetry_sdk_language">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">telemetry_sdk_language</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-telemetry_sdk_name" data-name="telemetry_sdk_name">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">telemetry_sdk_name</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-telemetry_sdk_version" data-name="telemetry_sdk_version">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">telemetry_sdk_version</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-url_full" data-name="url_full">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">url_full</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-url_path" data-name="url_path">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">url_path</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-url_query" data-name="url_query">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">url_query</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-url_scheme" data-name="url_scheme">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">url_scheme</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+<article class="api-entry" id="semconv-user_agent_original" data-name="user_agent_original">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">user_agent_original</code><code class="api-sig">: String</code></span>
+  </div>
+</article>
+</div>
+<div class="api-group">
+  <h3 class="api-group-title">Types and methods</h3>
+<article class="api-entry api-type" id="semconv-SchemaValidator" data-name="SchemaValidator">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">SchemaValidator</code></span>
+  </div>
+  <div class="api-doc"><p>Pure in-process semantic convention validator aligned with OpenTelemetry Weaver live-check rules. Zero dependencies so it runs cleanly on all targets.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>deprecated</dt>
+      <dd>Map[String, String]</dd>
+    </div>
+    <div>
+      <dt>types</dt>
+      <dd>Map[String, ValueType]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="semconv-SchemaValidator-new" data-name="SchemaValidator::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SchemaValidator::new</code><code class="api-sig">() -&gt; Self</code></span>
+  </div>
+  <div class="api-doc"><p>Default validator seeded with OpenTelemetry HTTP, RPC, DB, Messaging, and Service stability rules (<code>v1.30–v1.38</code>).</p></div>
+</article>
+<article class="api-entry api-method" id="semconv-SchemaValidator-validate" data-name="SchemaValidator::validate">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">SchemaValidator::validate</code><code class="api-sig">(Self, Array[(String, ValueType)], required? : Array[String]) -&gt; Array[Violation]</code></span>
+  </div>
+  <div class="api-doc"><p>Validate a list of <code>(key, value_type)</code> pairs, optionally checking <code>required</code>.</p></div>
+</article>
+  </div>
+</article>
+<article class="api-entry api-type" id="semconv-ValueType" data-name="ValueType">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">ValueType</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Value type tag expected by <a href="#semconv-SchemaValidator"><code>SchemaValidator</code></a> rules.</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>Str</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Int</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Double</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Bool</code>
+      <p></p>
+    </div>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry api-type" id="semconv-Violation" data-name="Violation">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">Violation</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>One semantic convention finding produced by <a href="#semconv-SchemaValidator"><code>SchemaValidator</code></a>.</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>Deprecated(key~ : String, replacement~ : String)</code>
+      <p>A deprecated attribute key was used; <code>replacement</code> names the current key.</p>
+    </div>
+    <div class="api-variant">
+      <code>WrongType(key~ : String, want~ : ValueType, got~ : ValueType)</code>
+      <p>An attribute carried a value type that disagrees with the convention.</p>
+    </div>
+    <div class="api-variant">
+      <code>Missing(key~ : String)</code>
+      <p>A required attribute key was absent.</p>
+    </div>
+  </div>
+  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
 </div>
 <!-- END semconv -->
               </div>
@@ -3966,7 +5021,7 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry" id="otlp-encode_logs" data-name="encode_logs">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_logs</code><code class="api-sig">(Array[@log.LogRecord], resource? : Resource, scope? : Scope) -&gt; String</code></span>
+    <span class="api-call"><code class="api-name">encode_logs</code><code class="api-sig">(Array[@log.LogRecord], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; String</code></span>
   </div>
   <div class="api-doc"><p>Encode log records as an OTLP/JSON <a href="#otlp-binary-ExportLogsServiceRequest"><code>ExportLogsServiceRequest</code></a>, the body <code>POST /v1/logs</code> takes.</p>
 <p>Records are grouped by the scope that wrote them, because a scope belongs to the request rather than to a record: one exporter can carry the lines of several loggers and the backend still sees which one wrote what.</p></div>
@@ -3974,14 +5029,14 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry" id="otlp-encode_metrics" data-name="encode_metrics">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_metrics</code><code class="api-sig">(Array[Metric], resource? : Resource, scope? : Scope) -&gt; String</code></span>
+    <span class="api-call"><code class="api-name">encode_metrics</code><code class="api-sig">(Array[@meter.Metric], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; String</code></span>
   </div>
   <div class="api-doc"><p>Encode metrics as an OTLP/JSON <a href="#otlp-binary-ExportMetricsServiceRequest"><code>ExportMetricsServiceRequest</code></a>, the body <code>POST /v1/metrics</code> takes.</p></div>
 </article>
 <article class="api-entry" id="otlp-encode_traces" data-name="encode_traces">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_traces</code><code class="api-sig">(Array[@trace.SpanData], resource? : Resource, scope? : Scope) -&gt; String</code></span>
+    <span class="api-call"><code class="api-name">encode_traces</code><code class="api-sig">(Array[@trace.SpanData], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; String</code></span>
   </div>
   <div class="api-doc"><p>Encode finished spans as an OTLP/JSON <a href="#otlp-binary-ExportTraceServiceRequest"><code>ExportTraceServiceRequest</code></a>.</p>
 <p>The body is what <code>POST /v1/traces</code> takes: one resource, one scope, and the spans. Field names are the lowerCamelCase of the protobuf schema, ids are hexadecimal and timestamps are decimal strings, which is the mapping the OTLP specification fixes for JSON.</p></div>
@@ -4003,9 +5058,8 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry" id="otlp-moonbit_scope" data-name="moonbit_scope">
   <div class="api-line">
     <span class="api-kind">let</span>
-    <span class="api-call"><code class="api-name">moonbit_scope</code><code class="api-sig">: Scope</code></span>
+    <span class="api-call"><code class="api-name">moonbit_scope</code><code class="api-sig">: @meter.Scope</code></span>
   </div>
-  <div class="api-doc"><p>The scope this library exports under.</p></div>
 </article>
 <article class="api-entry" id="otlp-no_stats" data-name="no_stats">
   <div class="api-line">
@@ -4046,15 +5100,14 @@ more buckets a given range of measurements takes.</p>
 <article class="api-entry" id="otlp-temporality_code" data-name="temporality_code">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">temporality_code</code><code class="api-sig">(Temporality) -&gt; Int32</code></span>
+    <span class="api-call"><code class="api-name">temporality_code</code><code class="api-sig">(@meter.Temporality) -&gt; Int32</code></span>
   </div>
 </article>
 <article class="api-entry" id="otlp-unknown_service" data-name="unknown_service">
   <div class="api-line">
     <span class="api-kind">let</span>
-    <span class="api-call"><code class="api-name">unknown_service</code><code class="api-sig">: Resource</code></span>
+    <span class="api-call"><code class="api-name">unknown_service</code><code class="api-sig">: @meter.Resource</code></span>
   </div>
-  <div class="api-doc"><p>The resource a program that has not described itself exports under: <code>service.name</code> is <code>unknown_service</code>, which is what the specification asks for rather than a guess at the binary's name.</p></div>
 </article>
 <article class="api-entry" id="otlp-verdict" data-name="verdict">
   <div class="api-line">
@@ -4216,73 +5269,6 @@ more buckets a given range of measurements takes.</p>
     </div>
   </dl>
 </article>
-<article class="api-entry api-type" id="otlp-DataPoint" data-name="DataPoint">
-  <div class="api-line">
-    <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">DataPoint</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>A metric named <code>value</code>, taken at <code>time</code>, carrying the attributes that say which series it belongs to.</p></div>
-  <dl class="api-fields">
-    <div>
-      <dt>attributes</dt>
-      <dd>Array[(String, @trace.Value)]</dd>
-    </div>
-    <div>
-      <dt>start</dt>
-      <dd>Int64?</dd>
-      <dd class="api-field-doc"><p>When the accumulation began, when the producer knows. A delta point has no start of its own, and OTLP leaves the field out rather than inventing one.</p></dd>
-    </div>
-    <div>
-      <dt>time</dt>
-      <dd>Int64</dd>
-    </div>
-    <div>
-      <dt>point</dt>
-      <dd>Point</dd>
-    </div>
-    <div>
-      <dt>exemplars</dt>
-      <dd>Array[Exemplar]</dd>
-    </div>
-    <div>
-      <dt>flags</dt>
-      <dd>Int32</dd>
-    </div>
-  </dl>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-Exemplar" data-name="Exemplar">
-  <div class="api-line">
-    <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">Exemplar</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>A sample kept beside an aggregate: one measurement, when it was taken, and the trace it was taken in, so a reader can jump from a slow bucket to the request that filled it.</p></div>
-  <dl class="api-fields">
-    <div>
-      <dt>time</dt>
-      <dd>Int64</dd>
-    </div>
-    <div>
-      <dt>value</dt>
-      <dd>Double</dd>
-    </div>
-    <div>
-      <dt>attributes</dt>
-      <dd>Array[(String, @trace.Value)]</dd>
-    </div>
-    <div>
-      <dt>trace_id</dt>
-      <dd>Bytes?</dd>
-    </div>
-    <div>
-      <dt>span_id</dt>
-      <dd>Bytes?</dd>
-    </div>
-  </dl>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
 <article class="api-entry api-type" id="otlp-JsonEncoding" data-name="JsonEncoding">
   <div class="api-line">
     <span class="api-kind">struct</span>
@@ -4296,7 +5282,7 @@ more buckets a given range of measurements takes.</p>
     <span class="api-call"><code class="api-name">LogsExporter</code></span>
     <span class="api-meta">@log.Sink</span>
   </div>
-  <div class="api-doc"><p>Log export: a <code>@log.Sink</code> that queues records and posts them to <code>/v1/logs</code>.</p></div>
+  <div class="api-doc"><p>Log export: a <code>@log.Sink</code> that queues records and posts to <code>/v1/logs</code>.</p></div>
   <dl class="api-fields">
     <div>
       <dt>outbox</dt>
@@ -4304,216 +5290,78 @@ more buckets a given range of measurements takes.</p>
     </div>
   </dl>
   <div class="api-methods">
+<article class="api-entry api-method" id="otlp-LogsExporter-accept" data-name="LogsExporter::accept">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">LogsExporter::accept</code><code class="api-sig">(Self, @log.LogRecord) -&gt; Unit</code></span>
+  </div>
+</article>
 <article class="api-entry api-method" id="otlp-LogsExporter-new" data-name="LogsExporter::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">LogsExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit) -&gt; Self</code></span>
+    <span class="api-call"><code class="api-name">LogsExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit, spool? : &amp;Spool) -&gt; Self</code></span>
   </div>
-  <div class="api-doc"><p>An exporter posting log records to <code>endpoint</code>.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-LogsExporter-stats" data-name="LogsExporter::stats">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">LogsExporter::stats</code><code class="api-sig">(Self) -&gt; Stats</code></span>
   </div>
-  <div class="api-doc"><p>What this exporter has done so far.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-LogsExporter-waiting" data-name="LogsExporter::waiting">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">LogsExporter::waiting</code><code class="api-sig">(Self) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>How many records are waiting.</p></div>
 </article>
   </div>
-  <p class="api-derived">Also on the type: <code>accept</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-Metric" data-name="Metric">
-  <div class="api-line">
-    <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">Metric</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>One metric and the points it was measured at.</p></div>
-  <dl class="api-fields">
-    <div>
-      <dt>name</dt>
-      <dd>String</dd>
-    </div>
-    <div>
-      <dt>description</dt>
-      <dd>String</dd>
-    </div>
-    <div>
-      <dt>unit</dt>
-      <dd>String</dd>
-    </div>
-    <div>
-      <dt>kind</dt>
-      <dd>MetricKind</dd>
-    </div>
-    <div>
-      <dt>points</dt>
-      <dd>Array[DataPoint]</dd>
-    </div>
-  </dl>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-MetricKind" data-name="MetricKind">
-  <div class="api-line">
-    <span class="api-kind">enum</span>
-    <span class="api-call"><code class="api-name">MetricKind</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>Which OTLP instrument a metric is exported as.</p>
-<p>A counter and a monotonic sum are the same thing to a reader — a number that only goes up — so one variant carries both the temporality and the monotonic bit rather than four variants spelling out the combinations.</p></div>
-  <div class="api-variants">
-    <div class="api-variant">
-      <code>Gauge</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>Sum(temporality~ : Temporality, monotonic~ : Bool)</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>Histogram(temporality~ : Temporality)</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>ExponentialHistogram(temporality~ : Temporality)</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>Summary</code>
-      <p></p>
-    </div>
-  </div>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-MetricRecorder" data-name="MetricRecorder">
-  <div class="api-line">
-    <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">MetricRecorder</code></span>
-    <span class="api-meta">MetricSink</span>
-  </div>
-  <div class="api-doc"><p>Keeps metrics in memory, in the order they arrived.</p>
-<p>For tests and for a program that wants to inspect a collection before it decides where to send it. A service wants a sink that ships the points off the process, because this one grows without bound.</p></div>
-  <dl class="api-fields">
-    <div>
-      <dt>metrics</dt>
-      <dd>@ref.Ref[Array[Metric]]</dd>
-    </div>
-  </dl>
-  <div class="api-methods">
-<article class="api-entry api-method" id="otlp-MetricRecorder-len" data-name="MetricRecorder::len">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricRecorder::len</code><code class="api-sig">(Self) -&gt; Int32</code></span>
-  </div>
-  <div class="api-doc"><p>How many metrics are kept.</p></div>
-</article>
-<article class="api-entry api-method" id="otlp-MetricRecorder-new" data-name="MetricRecorder::new">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricRecorder::new</code><code class="api-sig">() -&gt; Self</code></span>
-  </div>
-  <div class="api-doc"><p>An empty recorder.</p></div>
-</article>
-<article class="api-entry api-method" id="otlp-MetricRecorder-take" data-name="MetricRecorder::take">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricRecorder::take</code><code class="api-sig">(Self) -&gt; Array[Metric]</code></span>
-  </div>
-  <div class="api-doc"><p>The metrics kept so far, and an empty recorder afterwards.</p></div>
-</article>
-  </div>
-  <p class="api-derived">Also on the type: <code>accept</code> · <code>metrics</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="otlp-MetricsExporter" data-name="MetricsExporter">
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">MetricsExporter</code></span>
-    <span class="api-meta">MetricSink</span>
+    <span class="api-meta">@meter.MetricSink</span>
   </div>
-  <div class="api-doc"><p>Metric export: posts what a collector hands it to <code>/v1/metrics</code>.</p>
-<p>A producer can be either the <code>meter</code> package, which accumulates the instruments the specification defines and observes, or <code>otlp/p8s</code>, which reads the snapshot of a registry a program already keeps. Both hand this exporter the same <a href="#otlp-Metric"><code>Metric</code></a> shape, so the wire format, the batching and the resource are one implementation no matter who counted.</p></div>
+  <div class="api-doc"><p>Metric export: posts metric families to <code>/v1/metrics</code>.</p></div>
   <dl class="api-fields">
     <div>
       <dt>outbox</dt>
-      <dd>Outbox[Metric]</dd>
+      <dd>Outbox[@meter.Metric]</dd>
     </div>
   </dl>
   <div class="api-methods">
+<article class="api-entry api-method" id="otlp-MetricsExporter-accept" data-name="MetricsExporter::accept">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">MetricsExporter::accept</code><code class="api-sig">(Self, @meter.Metric) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>The exporter is a sink: a program that instruments with the meter hands it the same exporter it already uses for spans and logs, and no second queue appears.</p></div>
+</article>
 <article class="api-entry api-method" id="otlp-MetricsExporter-new" data-name="MetricsExporter::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricsExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit) -&gt; Self</code></span>
+    <span class="api-call"><code class="api-name">MetricsExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit, spool? : &amp;Spool) -&gt; Self</code></span>
   </div>
-  <div class="api-doc"><p>An exporter posting metrics to <code>endpoint</code>.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-MetricsExporter-record" data-name="MetricsExporter::record">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricsExporter::record</code><code class="api-sig">(Self, Metric) -&gt; Unit</code></span>
+    <span class="api-call"><code class="api-name">MetricsExporter::record</code><code class="api-sig">(Self, @meter.Metric) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Queue one metric. A metric is a whole family — a name, its kind and all of its points — so one call carries every series that shares a name.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-MetricsExporter-stats" data-name="MetricsExporter::stats">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MetricsExporter::stats</code><code class="api-sig">(Self) -&gt; Stats</code></span>
   </div>
-  <div class="api-doc"><p>What this exporter has done so far.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-MetricsExporter-waiting" data-name="MetricsExporter::waiting">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">MetricsExporter::waiting</code><code class="api-sig">(Self) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>How many metrics are waiting.</p></div>
 </article>
   </div>
-  <p class="api-derived">Also on the type: <code>accept</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-Point" data-name="Point">
-  <div class="api-line">
-    <span class="api-kind">enum</span>
-    <span class="api-call"><code class="api-name">Point</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>One measurement of one point.</p>
-<p>The four shapes are the four ways OTLP carries a value: a double for a gauge or a sum, an integer for a counter a producer keeps whole, a set of buckets for a histogram, and quantiles for a summary. Which one a metric uses is fixed by its kind, not by the point.</p></div>
-  <div class="api-variants">
-    <div class="api-variant">
-      <code>AsDouble(Double)</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>AsInt(Int64)</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>Buckets(bounds~ : Array[Double], counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)</code>
-      <p>A histogram: the finite upper bounds of its buckets, one more count than
-there are bounds — the last count is everything above the last bound, which is
-how OTLP states the <code>+Inf</code> bucket.</p>
-    </div>
-    <div class="api-variant">
-      <code>ExponentialBuckets(scale~ : Int32, zero_count~ : Int64, positive_offset~ : Int32, positive_counts~ : Array[Int64], negative_offset~ : Int32, negative_counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)</code>
-      <p>An exponential histogram: buckets whose width grows with the value, so a
-measurement near zero can be told apart as finely as one near a million. A
-bucket at index <code>i</code> covers <code>(2^(i/2^scale), 2^((i+1)/2^scale)]</code>, and only the
-buckets in use are carried — <code>offset</code> is the index of the first one. The
-negative side is mirrored, and measurements of exactly zero are counted
-separately.</p>
-    </div>
-    <div class="api-variant">
-      <code>Quantiles(quantiles~ : Array[(Double, Double)], sum~ : Double, count~ : Int64)</code>
-      <p></p>
-    </div>
-  </div>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="otlp-Reply" data-name="Reply">
   <div class="api-line">
@@ -4567,8 +5415,7 @@ separately.</p>
     <span class="api-call"><code class="api-name">Report</code></span>
     <span class="api-meta">Eq · Debug</span>
   </div>
-  <div class="api-doc"><p>What one flush did, counted in records.</p>
-<p><code>delivered</code> and <code>rejected</code> are what the server took and what it said it would not; <code>dropped</code> is what this side gave up on, because the queue was full or the attempts ran out; <code>attempts</code> is how many requests were made, which is the only way a test can see that a retry happened at all.</p></div>
+  <div class="api-doc"><p>What one flush did, counted in records.</p></div>
   <dl class="api-fields">
     <div>
       <dt>delivered</dt>
@@ -4611,83 +5458,36 @@ separately.</p>
     </div>
   </dl>
 </article>
-<article class="api-entry api-type" id="otlp-Resource" data-name="Resource">
+<article class="api-entry api-type" id="otlp-RingSpool" data-name="RingSpool">
   <div class="api-line">
     <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">Resource</code></span>
-    <span class="api-meta">Eq · Debug</span>
+    <span class="api-call"><code class="api-name">RingSpool</code></span>
+    <span class="api-meta">Spool</span>
   </div>
-  <div class="api-doc"><p>What produced the telemetry: the service, the host, the deployment.</p>
-<p>Every signal carries the same resource, because it is what makes a span, a metric point and a log line from one process recognisable as coming from one place. The specification requires <code>service.name</code> to be present, so the default here is the one it names for a program that never set one.</p></div>
+  <div class="api-doc"><p>Bounded in-memory FIFO ring implementing <a href="#otlp-Spool"><code>Spool</code></a>.</p></div>
   <dl class="api-fields">
     <div>
-      <dt>attributes</dt>
-      <dd>Array[(String, @trace.Value)]</dd>
+      <dt>cap</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>items</dt>
+      <dd>Array[Bytes]</dd>
+    </div>
+    <div>
+      <dt>drops</dt>
+      <dd>@ref.Ref[Int64]</dd>
     </div>
   </dl>
   <div class="api-methods">
-<article class="api-entry api-method" id="otlp-Resource-get" data-name="Resource::get">
+<article class="api-entry api-method" id="otlp-RingSpool-new" data-name="RingSpool::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Resource::get</code><code class="api-sig">(Self, String) -&gt; @trace.Value?</code></span>
+    <span class="api-call"><code class="api-name">RingSpool::new</code><code class="api-sig">(capacity? : Int32) -&gt; Self</code></span>
   </div>
-  <div class="api-doc"><p>The value under <code>key</code>, or <code>None</code> when the resource does not carry it.</p></div>
-</article>
-<article class="api-entry api-method" id="otlp-Resource-new" data-name="Resource::new">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Resource::new</code><code class="api-sig">(attributes~ : Array[(String, @trace.Value)]) -&gt; Self</code></span>
-  </div>
-  <div class="api-doc"><p>A resource with exactly these attributes.</p></div>
-</article>
-<article class="api-entry api-method" id="otlp-Resource-of_service" data-name="Resource::of_service">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Resource::of_service</code><code class="api-sig">(String) -&gt; Self</code></span>
-  </div>
-  <div class="api-doc"><p>A resource with <code>service.name</code> set to <code>name</code> and nothing else.</p></div>
-</article>
-<article class="api-entry api-method" id="otlp-Resource-with_attribute" data-name="Resource::with_attribute">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Resource::with_attribute</code><code class="api-sig">(Self, String, @trace.Value) -&gt; Self</code></span>
-  </div>
-  <div class="api-doc"><p>The same resource with one more attribute, replacing a value under the same key.</p></div>
 </article>
   </div>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
-<article class="api-entry api-type" id="otlp-Scope" data-name="Scope">
-  <div class="api-line">
-    <span class="api-kind">struct</span>
-    <span class="api-call"><code class="api-name">Scope</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>The instrumentation scope: which library in the program produced the telemetry, and at which version. A backend groups by it, which is how a reader can tell the spans this library made from the ones a framework made.</p></div>
-  <dl class="api-fields">
-    <div>
-      <dt>name</dt>
-      <dd>String</dd>
-    </div>
-    <div>
-      <dt>version</dt>
-      <dd>String?</dd>
-    </div>
-    <div>
-      <dt>attributes</dt>
-      <dd>Array[(String, @trace.Value)]</dd>
-    </div>
-  </dl>
-  <div class="api-methods">
-<article class="api-entry api-method" id="otlp-Scope-new" data-name="Scope::new">
-  <div class="api-line">
-    <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Scope::new</code><code class="api-sig">(name~ : String, version? : String, attributes? : Array[(String, @trace.Value)]) -&gt; Self</code></span>
-  </div>
-  <div class="api-doc"><p>A scope with this name, and a version when the caller knows one.</p></div>
-</article>
-  </div>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+  <p class="api-derived">Also on the type: <code>capacity</code> · <code>dropped</code> · <code>len</code> · <code>pop</code> · <code>push</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="otlp-Stats" data-name="Stats">
   <div class="api-line">
@@ -4720,33 +5520,13 @@ separately.</p>
   </dl>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
 </article>
-<article class="api-entry api-type" id="otlp-Temporality" data-name="Temporality">
-  <div class="api-line">
-    <span class="api-kind">enum</span>
-    <span class="api-call"><code class="api-name">Temporality</code></span>
-    <span class="api-meta">Eq · Debug</span>
-  </div>
-  <div class="api-doc"><p>Whether a data point counts from the start of the process or since the last export. OTLP names the two <code>AGGREGATION_TEMPORALITY_DELTA</code> (1) and <code>AGGREGATION_TEMPORALITY_CUMULATIVE</code> (2), and a reader has to know which one it is looking at before it can add two points together.</p></div>
-  <div class="api-variants">
-    <div class="api-variant">
-      <code>Delta</code>
-      <p></p>
-    </div>
-    <div class="api-variant">
-      <code>Cumulative</code>
-      <p></p>
-    </div>
-  </div>
-  <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
-</article>
 <article class="api-entry api-type" id="otlp-TraceExporter" data-name="TraceExporter">
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">TraceExporter</code></span>
     <span class="api-meta">@trace.Sink</span>
   </div>
-  <div class="api-doc"><p>Span export: a <code>@trace.Sink</code> that queues what the tracer finishes and posts it to <code>/v1/traces</code>.</p>
-<p>The sink answers immediately, so a request never waits for a collector; the request itself happens on whichever task calls <code>flush</code> or <code>run</code>.</p></div>
+  <div class="api-doc"><p>Span export: a <code>@trace.Sink</code> that queues finished spans and posts to <code>/v1/traces</code>.</p></div>
   <dl class="api-fields">
     <div>
       <dt>outbox</dt>
@@ -4754,30 +5534,31 @@ separately.</p>
     </div>
   </dl>
   <div class="api-methods">
+<article class="api-entry api-method" id="otlp-TraceExporter-accept" data-name="TraceExporter::accept">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TraceExporter::accept</code><code class="api-sig">(Self, @trace.SpanData) -&gt; Unit</code></span>
+  </div>
+</article>
 <article class="api-entry api-method" id="otlp-TraceExporter-new" data-name="TraceExporter::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">TraceExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit) -&gt; Self</code></span>
+    <span class="api-call"><code class="api-name">TraceExporter::new</code><code class="api-sig">(transport~ : &amp;Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &amp;Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -&gt; Int64, rand~ : (Int32) -&gt; Bytes, pause? : async (Int64) -&gt; Unit, spool? : &amp;Spool) -&gt; Self</code></span>
   </div>
-  <div class="api-doc"><p>An exporter posting spans to <code>endpoint</code> (<code>http://localhost:4318</code> is the protocol's default) through <code>transport</code>.</p>
-<p><code>headers</code> is where authentication goes: an API key for a hosted backend, an organisation and a project for one that wants them. <code>resource</code> describes the program and is sent with every request.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-TraceExporter-stats" data-name="TraceExporter::stats">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TraceExporter::stats</code><code class="api-sig">(Self) -&gt; Stats</code></span>
   </div>
-  <div class="api-doc"><p>What this exporter has done so far.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-TraceExporter-waiting" data-name="TraceExporter::waiting">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TraceExporter::waiting</code><code class="api-sig">(Self) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>How many spans are waiting.</p></div>
 </article>
   </div>
-  <p class="api-derived">Also on the type: <code>accept</code> — derived, or required by an implementation above.</p>
 </article>
 <article class="api-entry api-type" id="otlp-Verdict" data-name="Verdict">
   <div class="api-line">
@@ -4827,21 +5608,21 @@ cause, and the specification says such a request MUST NOT be retried.</p>
 <article class="api-entry api-method" id="otlp-Encoding-traces" data-name="Encoding::traces">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Encoding::traces</code><code class="api-sig">(Self, Array[@trace.SpanData], Resource, Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">Encoding::traces</code><code class="api-sig">(Self, Array[@trace.SpanData], @meter.Resource, @meter.Scope) -&gt; Bytes</code></span>
   </div>
   <div class="api-doc"><p>One <code>/v1/traces</code> request body.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-Encoding-logs" data-name="Encoding::logs">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Encoding::logs</code><code class="api-sig">(Self, Array[@log.LogRecord], Resource, Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">Encoding::logs</code><code class="api-sig">(Self, Array[@log.LogRecord], @meter.Resource, @meter.Scope) -&gt; Bytes</code></span>
   </div>
   <div class="api-doc"><p>One <code>/v1/logs</code> request body.</p></div>
 </article>
 <article class="api-entry api-method" id="otlp-Encoding-metrics" data-name="Encoding::metrics">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Encoding::metrics</code><code class="api-sig">(Self, Array[Metric], Resource, Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">Encoding::metrics</code><code class="api-sig">(Self, Array[@meter.Metric], @meter.Resource, @meter.Scope) -&gt; Bytes</code></span>
   </div>
   <div class="api-doc"><p>One <code>/v1/metrics</code> request body.</p></div>
 </article>
@@ -4855,20 +5636,47 @@ cause, and the specification says such a request MUST NOT be retried.</p>
 </article>
   </div>
 </article>
-<article class="api-entry api-type" id="otlp-MetricSink" data-name="MetricSink">
+<article class="api-entry api-type" id="otlp-Spool" data-name="Spool">
   <div class="api-line">
     <span class="api-kind">trait</span>
-    <span class="api-call"><code class="api-name">MetricSink</code></span>
+    <span class="api-call"><code class="api-name">Spool</code></span>
   </div>
-  <div class="api-doc"><p>Where finished metrics go.</p>
-<p>The trace and log packages leave the same seam open, and for the same reason: printing a point, keeping it in memory and posting it to a collector are the caller's business. A metric is a whole family — a name, its kind and every series under it — so one call carries all of it, and an implementation that talks to the network should queue rather than block.</p></div>
+  <div class="api-doc"><p>Pluggable bounded queue for encoded OTLP request batches when a collector is temporarily unreachable. Backends may implement this over disk WAL or VFS; <a href="#otlp-RingSpool"><code>RingSpool</code></a> provides a bounded in-memory ring.</p></div>
   <div class="api-methods">
-<article class="api-entry api-method" id="otlp-MetricSink-accept" data-name="MetricSink::accept">
+<article class="api-entry api-method" id="otlp-Spool-push" data-name="Spool::push">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">MetricSink::accept</code><code class="api-sig">(Self, Metric) -&gt; Unit</code></span>
+    <span class="api-call"><code class="api-name">Spool::push</code><code class="api-sig">(Self, Bytes) -&gt; Bool</code></span>
   </div>
-  <div class="api-doc"><p>Take one metric.</p></div>
+  <div class="api-doc"><p>Append an encoded request body. Returns <code>false</code> if dropped due to bounds.</p></div>
+</article>
+<article class="api-entry api-method" id="otlp-Spool-pop" data-name="Spool::pop">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Spool::pop</code><code class="api-sig">(Self) -&gt; Bytes?</code></span>
+  </div>
+  <div class="api-doc"><p>Pop the oldest queued body, or <code>None</code> when empty.</p></div>
+</article>
+<article class="api-entry api-method" id="otlp-Spool-len" data-name="Spool::len">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Spool::len</code><code class="api-sig">(Self) -&gt; Int32</code></span>
+  </div>
+  <div class="api-doc"><p>Number of queued bodies currently stored.</p></div>
+</article>
+<article class="api-entry api-method" id="otlp-Spool-capacity" data-name="Spool::capacity">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Spool::capacity</code><code class="api-sig">(Self) -&gt; Int32</code></span>
+  </div>
+  <div class="api-doc"><p>Maximum number of bodies the spool holds.</p></div>
+</article>
+<article class="api-entry api-method" id="otlp-Spool-dropped" data-name="Spool::dropped">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Spool::dropped</code><code class="api-sig">(Self) -&gt; Int64</code></span>
+  </div>
+  <div class="api-doc"><p>Total number of bodies dropped or evicted since creation.</p></div>
 </article>
   </div>
 </article>
@@ -4914,6 +5722,10 @@ cause, and the specification says such a request MUST NOT be retried.</p>
     <div class="api-variant">
       <code>Gzip</code>
       <p>The same bytes under gzip, with <code>Content-Encoding: gzip</code> on the request.</p>
+    </div>
+    <div class="api-variant">
+      <code>Zstd</code>
+      <p>The same bytes under zstd, with <code>Content-Encoding: zstd</code> on the request.</p>
     </div>
   </div>
 </article>
@@ -4977,24 +5789,23 @@ cause, and the specification says such a request MUST NOT be retried.</p>
 <article class="api-entry" id="otlp-binary-encode_logs" data-name="encode_logs">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_logs</code><code class="api-sig">(Array[@log.LogRecord], resource? : @otlp.Resource, scope? : @otlp.Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">encode_logs</code><code class="api-sig">(Array[@log.LogRecord], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; Bytes</code></span>
   </div>
-  <div class="api-doc"><p>One <code>/v1/logs</code> request body.</p>
-<p>Records are grouped by the scope they were written under, which is what the message nests on; the order of first appearance is kept, so a reader of the payload sees the scopes in the order the program used them.</p></div>
+  <div class="api-doc"><p>One <code>/v1/logs</code> protobuf request body.</p></div>
 </article>
 <article class="api-entry" id="otlp-binary-encode_metrics" data-name="encode_metrics">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_metrics</code><code class="api-sig">(Array[@otlp.Metric], resource? : @otlp.Resource, scope? : @otlp.Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">encode_metrics</code><code class="api-sig">(Array[@meter.Metric], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; Bytes</code></span>
   </div>
-  <div class="api-doc"><p>One <code>/v1/metrics</code> request body.</p></div>
+  <div class="api-doc"><p>One <code>/v1/metrics</code> protobuf request body.</p></div>
 </article>
 <article class="api-entry" id="otlp-binary-encode_traces" data-name="encode_traces">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">encode_traces</code><code class="api-sig">(Array[@trace.SpanData], resource? : @otlp.Resource, scope? : @otlp.Scope) -&gt; Bytes</code></span>
+    <span class="api-call"><code class="api-name">encode_traces</code><code class="api-sig">(Array[@trace.SpanData], resource? : @meter.Resource, scope? : @meter.Scope) -&gt; Bytes</code></span>
   </div>
-  <div class="api-doc"><p>One <code>/v1/traces</code> request body: every span under the resource and the scope that produced it, which is the nesting the protocol defines.</p></div>
+  <div class="api-doc"><p>One <code>/v1/traces</code> protobuf request body.</p></div>
 </article>
 <article class="api-entry" id="otlp-binary-entityRef_type" data-name="entityRef_type">
   <div class="api-line">
@@ -10975,8 +11786,7 @@ cause, and the specification says such a request MUST NOT be retried.</p>
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Protobuf</code></span>
   </div>
-  <div class="api-doc"><p>The binary encoding of the three signals: the OTLP messages, filled in from what the library collected and written by a schema encoder.</p>
-<p>The messages in this package are generated from the protocol's own schema (<code>scripts/otlp-schema</code>), so the field numbers and the wire types are the ones the protocol publishes rather than ones copied into a writer by hand.</p></div>
+  <div class="api-doc"><p>The binary protobuf encoding of OTLP traces, metrics, and logs.</p></div>
 </article>
 <article class="api-entry api-type" id="otlp-binary-Resource" data-name="Resource">
   <div class="api-line">
@@ -14500,7 +15310,7 @@ cause, and the specification says such a request MUST NOT be retried.</p>
 <article class="api-entry" id="otlp-p8s-bridge" data-name="bridge">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">bridge</code><code class="api-sig">(Array[@metric.MetricFamily], at~ : Int64, start? : Int64) -&gt; Array[@otlp.Metric]</code></span>
+    <span class="api-call"><code class="api-name">bridge</code><code class="api-sig">(Array[@metric.MetricFamily], at~ : Int64, start? : Int64) -&gt; Array[@meter.Metric]</code></span>
   </div>
   <div class="api-doc"><p>Turn a snapshot of Prometheus families into OTLP metrics.</p>
 <p>A program that already keeps metrics does not need a second meter: it hands the snapshot it has to this function, and the result goes to <code>otlp.MetricsExporter</code> unchanged. Nothing is accumulated here — a counter that has been counting since the process started keeps its total, which is what the mapping below says a cumulative sum is.</p>
@@ -14548,7 +15358,7 @@ cause, and the specification says such a request MUST NOT be retried.</p>
   <dl class="api-fields">
     <div>
       <dt>metrics</dt>
-      <dd>Array[@otlp.Metric]</dd>
+      <dd>Array[@meter.Metric]</dd>
       <dd class="api-field-doc"><p>The metrics, in the order their families arrived.</p></dd>
     </div>
     <div>
@@ -14563,21 +15373,21 @@ cause, and the specification says such a request MUST NOT be retried.</p>
               </div>
             </section>
 
-            <section class="api-package" id="log-moonlog" data-ruler-section="log-moonlog">
+            <section class="api-package" id="log-bridge" data-ruler-section="log-bridge">
               <header class="api-package-head">
                 <span class="plate-no">11</span>
-                <h2>log-moonlog</h2>
-                <code>moonbitstack/moontel/log/moonlog_bridge</code>
+                <h2>log-bridge</h2>
+                <code>moonbitstack/moontel/log/bridge</code>
                 <p>
                   The sink that carries a moonlog line into a log record: one logger in the program, and the lines it writes also reach a trace and an exporter.
                 </p>
               </header>
-              <div class="api-entries" data-package="log-moonlog">
-                <!-- BEGIN log-moonlog -->
+              <div class="api-entries" data-package="log-bridge">
+                <!-- BEGIN log-bridge -->
 <!-- Generated by scripts/gen_api.py from pkg.generated.mbti and the documentation comments; do not edit by hand. -->
 <div class="api-group">
   <h3 class="api-group-title">Types and methods</h3>
-<article class="api-entry api-type" id="log-moonlog-Bridge" data-name="Bridge">
+<article class="api-entry api-type" id="log-bridge-Bridge" data-name="Bridge">
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Bridge</code></span>
@@ -14605,14 +15415,14 @@ cause, and the specification says such a request MUST NOT be retried.</p>
     </div>
   </dl>
   <div class="api-methods">
-<article class="api-entry api-method" id="log-moonlog-Bridge-inside" data-name="Bridge::inside">
+<article class="api-entry api-method" id="log-bridge-Bridge-inside" data-name="Bridge::inside">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Bridge::inside</code><code class="api-sig">(Self, @trace.Span) -&gt; Self</code></span>
   </div>
   <div class="api-doc"><p>The same bridge writing inside <code>span</code>.</p></div>
 </article>
-<article class="api-entry api-method" id="log-moonlog-Bridge-new" data-name="Bridge::new">
+<article class="api-entry api-method" id="log-bridge-Bridge-new" data-name="Bridge::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Bridge::new</code><code class="api-sig">(sink~ : &amp;@log.Sink, now~ : () -&gt; Int64, current? : @trace.TraceContext, scope? : String) -&gt; Self</code></span>
@@ -14620,14 +15430,14 @@ cause, and the specification says such a request MUST NOT be retried.</p>
   <div class="api-doc"><p>A bridge writing to <code>sink</code>, timed by <code>now</code>.</p>
 <p><code>current</code> is the span the program is in, when it has one. A bridge without it still writes every record: it just cannot say which trace the record belongs to, which is the honest answer for a line written outside a request.</p></div>
 </article>
-<article class="api-entry api-method" id="log-moonlog-Bridge-with_context" data-name="Bridge::with_context">
+<article class="api-entry api-method" id="log-bridge-Bridge-with_context" data-name="Bridge::with_context">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Bridge::with_context</code><code class="api-sig">(Self, @trace.TraceContext) -&gt; Self</code></span>
   </div>
   <div class="api-doc"><p>The same bridge writing inside <code>context</code>.</p></div>
 </article>
-<article class="api-entry api-method" id="log-moonlog-Bridge-write" data-name="Bridge::write">
+<article class="api-entry api-method" id="log-bridge-Bridge-write" data-name="Bridge::write">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Bridge::write</code><code class="api-sig">(Self, @moonlog.Entry) -&gt; Result[Unit, String]</code></span>
@@ -14638,7 +15448,7 @@ cause, and the specification says such a request MUST NOT be retried.</p>
   </div>
 </article>
 </div>
-<!-- END log-moonlog -->
+<!-- END log-bridge -->
               </div>
             </section>
 

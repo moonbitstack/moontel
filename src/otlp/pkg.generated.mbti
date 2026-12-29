@@ -6,21 +6,22 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/ref",
   "moonbitstack/moontel/log",
+  "moonbitstack/moontel/meter",
   "moonbitstack/moontel/trace",
 }
 
 // Values
-pub fn encode_logs(Array[@log.LogRecord], resource? : Resource, scope? : Scope) -> String
+pub fn encode_logs(Array[@log.LogRecord], resource? : @meter.Resource, scope? : @meter.Scope) -> String
 
-pub fn encode_metrics(Array[Metric], resource? : Resource, scope? : Scope) -> String
+pub fn encode_metrics(Array[@meter.Metric], resource? : @meter.Resource, scope? : @meter.Scope) -> String
 
-pub fn encode_traces(Array[@trace.SpanData], resource? : Resource, scope? : Scope) -> String
+pub fn encode_traces(Array[@trace.SpanData], resource? : @meter.Resource, scope? : @meter.Scope) -> String
 
 pub let json : &Encoding
 
 pub fn kind_code(@trace.SpanKind) -> Int32
 
-pub let moonbit_scope : Scope
+pub let moonbit_scope : @meter.Scope
 
 pub let no_stats : Stats
 
@@ -32,9 +33,9 @@ pub let recommended_body_limits : BodyLimits
 
 pub fn retry_after_milliseconds(StringView, now~ : Int64) -> Int64?
 
-pub fn temporality_code(Temporality) -> Int32
+pub fn temporality_code(@meter.Temporality) -> Int32
 
-pub let unknown_service : Resource
+pub let unknown_service : @meter.Resource
 
 pub fn verdict(Int32) -> Verdict
 
@@ -95,31 +96,6 @@ pub(all) struct BodyLimits {
   response : Int32
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) struct DataPoint {
-  attributes : Array[(String, @trace.Value)]
-  start : Int64?
-  time : Int64
-  point : Point
-  exemplars : Array[Exemplar]
-  flags : Int32
-}
-pub fn DataPoint::equal(Self, Self) -> Bool
-pub fn DataPoint::not_equal(Self, Self) -> Bool
-pub fn DataPoint::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Exemplar {
-  time : Int64
-  value : Double
-  attributes : Array[(String, @trace.Value)]
-  trace_id : Bytes?
-  span_id : Bytes?
-}
-pub fn Exemplar::equal(Self, Self) -> Bool
-pub fn Exemplar::not_equal(Self, Self) -> Bool
-pub fn Exemplar::to_repr(Self) -> @debug.Repr
-
 pub struct JsonEncoding {
 }
 
@@ -128,59 +104,25 @@ pub struct LogsExporter {
 }
 pub fn LogsExporter::accept(Self, @log.LogRecord) -> Unit
 pub async fn LogsExporter::flush(Self) -> Report
-pub fn LogsExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit) -> Self
+pub fn LogsExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit, spool? : &Spool) -> Self
 pub async fn LogsExporter::run(Self) -> Unit
 pub fn LogsExporter::stats(Self) -> Stats
 pub async fn LogsExporter::tick(Self) -> Report
 pub fn LogsExporter::waiting(Self) -> Int32
 pub impl @log.Sink for LogsExporter
 
-#derive(Eq, @debug.Debug)
-pub(all) struct Metric {
-  name : String
-  description : String
-  unit : String
-  kind : MetricKind
-  points : Array[DataPoint]
-}
-pub fn Metric::equal(Self, Self) -> Bool
-pub fn Metric::not_equal(Self, Self) -> Bool
-pub fn Metric::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) enum MetricKind {
-  Gauge
-  Sum(temporality~ : Temporality, monotonic~ : Bool)
-  Histogram(temporality~ : Temporality)
-  ExponentialHistogram(temporality~ : Temporality)
-  Summary
-}
-pub fn MetricKind::equal(Self, Self) -> Bool
-pub fn MetricKind::not_equal(Self, Self) -> Bool
-pub fn MetricKind::to_repr(Self) -> @debug.Repr
-
-pub struct MetricRecorder {
-  metrics : @ref.Ref[Array[Metric]]
-}
-pub fn MetricRecorder::accept(Self, Metric) -> Unit
-pub fn MetricRecorder::len(Self) -> Int32
-pub fn MetricRecorder::metrics(Self) -> Array[Metric]
-pub fn MetricRecorder::new() -> Self
-pub fn MetricRecorder::take(Self) -> Array[Metric]
-pub impl MetricSink for MetricRecorder
-
 pub struct MetricsExporter {
-  outbox : Outbox[Metric]
+  outbox : Outbox[@meter.Metric]
 }
-pub fn MetricsExporter::accept(Self, Metric) -> Unit
+pub fn MetricsExporter::accept(Self, @meter.Metric) -> Unit
 pub async fn MetricsExporter::flush(Self) -> Report
-pub fn MetricsExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit) -> Self
-pub fn MetricsExporter::record(Self, Metric) -> Unit
+pub fn MetricsExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit, spool? : &Spool) -> Self
+pub fn MetricsExporter::record(Self, @meter.Metric) -> Unit
 pub async fn MetricsExporter::run(Self) -> Unit
 pub fn MetricsExporter::stats(Self) -> Stats
 pub async fn MetricsExporter::tick(Self) -> Report
 pub fn MetricsExporter::waiting(Self) -> Int32
-pub impl MetricSink for MetricsExporter
+pub impl @meter.MetricSink for MetricsExporter
 
 pub struct Outbox[T] {
   transport : &Transport
@@ -198,19 +140,8 @@ pub struct Outbox[T] {
   batch : Batch[T]
   lock : @async.Mutex
   stats : @ref.Ref[Stats]
+  spool : &Spool?
 }
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Point {
-  AsDouble(Double)
-  AsInt(Int64)
-  Buckets(bounds~ : Array[Double], counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)
-  ExponentialBuckets(scale~ : Int32, zero_count~ : Int64, positive_offset~ : Int32, positive_counts~ : Array[Int64], negative_offset~ : Int32, negative_counts~ : Array[Int64], sum~ : Double, count~ : Int64, min~ : Double?, max~ : Double?)
-  Quantiles(quantiles~ : Array[(Double, Double)], sum~ : Double, count~ : Int64)
-}
-pub fn Point::equal(Self, Self) -> Bool
-pub fn Point::not_equal(Self, Self) -> Bool
-pub fn Point::to_repr(Self) -> @debug.Repr
 
 pub(all) struct Reply {
   status : Int32
@@ -239,28 +170,18 @@ pub(all) struct Request {
   body : Bytes
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) struct Resource {
-  attributes : Array[(String, @trace.Value)]
+pub struct RingSpool {
+  cap : Int32
+  items : Array[Bytes]
+  drops : @ref.Ref[Int64]
 }
-pub fn Resource::equal(Self, Self) -> Bool
-pub fn Resource::get(Self, String) -> @trace.Value?
-pub fn Resource::new(attributes~ : Array[(String, @trace.Value)]) -> Self
-pub fn Resource::not_equal(Self, Self) -> Bool
-pub fn Resource::of_service(String) -> Self
-pub fn Resource::to_repr(Self) -> @debug.Repr
-pub fn Resource::with_attribute(Self, String, @trace.Value) -> Self
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Scope {
-  name : String
-  version : String?
-  attributes : Array[(String, @trace.Value)]
-}
-pub fn Scope::equal(Self, Self) -> Bool
-pub fn Scope::new(name~ : String, version? : String, attributes? : Array[(String, @trace.Value)]) -> Self
-pub fn Scope::not_equal(Self, Self) -> Bool
-pub fn Scope::to_repr(Self) -> @debug.Repr
+pub fn RingSpool::capacity(Self) -> Int32
+pub fn RingSpool::dropped(Self) -> Int64
+pub fn RingSpool::len(Self) -> Int32
+pub fn RingSpool::new(capacity? : Int32) -> Self
+pub fn RingSpool::pop(Self) -> Bytes?
+pub fn RingSpool::push(Self, Bytes) -> Bool
+pub impl Spool for RingSpool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Stats {
@@ -274,21 +195,12 @@ pub fn Stats::equal(Self, Self) -> Bool
 pub fn Stats::not_equal(Self, Self) -> Bool
 pub fn Stats::to_repr(Self) -> @debug.Repr
 
-#derive(Eq, @debug.Debug)
-pub(all) enum Temporality {
-  Delta
-  Cumulative
-}
-pub fn Temporality::equal(Self, Self) -> Bool
-pub fn Temporality::not_equal(Self, Self) -> Bool
-pub fn Temporality::to_repr(Self) -> @debug.Repr
-
 pub struct TraceExporter {
   outbox : Outbox[@trace.SpanData]
 }
 pub fn TraceExporter::accept(Self, @trace.SpanData) -> Unit
 pub async fn TraceExporter::flush(Self) -> Report
-pub fn TraceExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : Resource, scope? : Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit) -> Self
+pub fn TraceExporter::new(transport~ : &Transport, endpoint? : String, headers? : Array[(String, String)], resource? : @meter.Resource, scope? : @meter.Scope, policy? : BatchPolicy, encoding? : &Encoding, limits? : BodyLimits, backoff? : Backoff, attempts? : Int32, now~ : () -> Int64, rand~ : (Int32) -> Bytes, pause? : async (Int64) -> Unit, spool? : &Spool) -> Self
 pub async fn TraceExporter::run(Self) -> Unit
 pub fn TraceExporter::stats(Self) -> Stats
 pub async fn TraceExporter::tick(Self) -> Report
@@ -306,18 +218,41 @@ pub fn Verdict::not_equal(Self, Self) -> Bool
 pub fn Verdict::to_repr(Self) -> @debug.Repr
 
 // Type aliases
+pub using @meter {type DataPoint}
+
+pub using @meter {type Exemplar}
+
+pub using @meter {type Metric}
+
+pub using @meter {type MetricKind}
+
+pub using @meter {type MetricRecorder}
+
+pub using @meter {type Point}
+
+pub using @meter {type Resource}
+
+pub using @meter {type Scope}
+
+pub using @meter {type Temporality}
+
+pub using @meter {trait MetricSink}
 
 // Traits
 pub(open) trait Encoding {
   fn format(Self) -> BodyFormat
-  fn traces(Self, Array[@trace.SpanData], Resource, Scope) -> Bytes
-  fn logs(Self, Array[@log.LogRecord], Resource, Scope) -> Bytes
-  fn metrics(Self, Array[Metric], Resource, Scope) -> Bytes
+  fn traces(Self, Array[@trace.SpanData], @meter.Resource, @meter.Scope) -> Bytes
+  fn logs(Self, Array[@log.LogRecord], @meter.Resource, @meter.Scope) -> Bytes
+  fn metrics(Self, Array[@meter.Metric], @meter.Resource, @meter.Scope) -> Bytes
   fn rejected(Self, Bytes) -> Int32?
 }
 
-pub(open) trait MetricSink {
-  fn accept(Self, Metric) -> Unit
+pub(open) trait Spool {
+  fn push(Self, Bytes) -> Bool
+  fn pop(Self) -> Bytes?
+  fn len(Self) -> Int32
+  fn capacity(Self) -> Int32
+  fn dropped(Self) -> Int64
 }
 
 pub(open) trait Transport {

@@ -7,6 +7,10 @@ import {
 }
 
 // Values
+pub let b3_propagator : B3Propagator
+
+pub let b3_single_propagator : B3Propagator
+
 pub let baggage_byte_limit : Int32
 
 pub let baggage_header : String
@@ -20,6 +24,8 @@ pub let empty_baggage : Baggage
 pub fn extract(Array[(String, String)]) -> Extracted
 
 pub fn inject(Array[(String, String)], Extracted) -> Array[(String, String)]
+
+pub let jaeger_propagator : JaegerPropagator
 
 pub fn parse(StringView, tracestate? : StringView) -> @trace.TraceContext raise @trace.Refused
 
@@ -36,6 +42,15 @@ pub let w3c_propagator : W3cPropagator
 // Errors
 
 // Types and methods
+pub struct B3Propagator {
+  single : Bool
+}
+pub fn B3Propagator::extract(Self, Array[(String, String)]) -> Extracted
+pub fn B3Propagator::fields(Self) -> Array[String]
+pub fn B3Propagator::inject(Self, Array[(String, String)], Extracted) -> Array[(String, String)]
+pub fn B3Propagator::new(single? : Bool) -> Self
+pub impl Propagator for B3Propagator
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Baggage {
   members : Array[Member]
@@ -64,6 +79,13 @@ pub(all) struct Extracted {
 pub fn Extracted::equal(Self, Self) -> Bool
 pub fn Extracted::not_equal(Self, Self) -> Bool
 pub fn Extracted::to_repr(Self) -> @debug.Repr
+
+pub struct JaegerPropagator {
+}
+pub fn JaegerPropagator::extract(Self, Array[(String, String)]) -> Extracted
+pub fn JaegerPropagator::fields(Self) -> Array[String]
+pub fn JaegerPropagator::inject(Self, Array[(String, String)], Extracted) -> Array[(String, String)]
+pub impl Propagator for JaegerPropagator
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Member {

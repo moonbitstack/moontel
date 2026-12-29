@@ -2,13 +2,25 @@
 package "moonbitstack/moontel/laws"
 
 // Values
+pub fn batch_conservation(Int32, Int32, Int32, Int32) -> Bool
+
 pub fn clamp_attr_count(Int32, Int32) -> Int32
+
+pub fn clamp_baggage_bytes(Int32) -> Int32
 
 pub fn clamp_sample_permille(Int32) -> Int32
 
+pub fn clamp_tracestate_len(Int32) -> Int32
+
 pub fn full_rate_always_samples(Int32, Int32) -> Bool
 
+pub fn parent_based_decision(Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool) -> Bool
+
 pub fn should_sample(Int32, Int32) -> Bool
+
+pub fn tail_buffer_bound(Int32, Int32) -> Int32
+
+pub fn zero_rate_never_samples(Int32) -> Bool
 
 // Errors
 

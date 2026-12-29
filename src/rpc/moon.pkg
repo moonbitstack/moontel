@@ -1,0 +1,10 @@
+// OpenTelemetry instrumentation helpers for `moonrpc` client and server calls.
+supported_targets = "native"
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moontel/trace",
+  "moonbitstack/moontel/propagate",
+  "moonbitstack/moontel/semconv",
+  "moonbitstack/moonhttp/header",
+}

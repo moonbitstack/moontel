@@ -84,21 +84,35 @@ fn convert(
   start : Int64?,
 ) -> @otlp.Metric? {
   let kind = match family.kind {
-    @metric.Counter => @otlp.Sum(temporality=Cumulative, monotonic=true)
-    @metric.Gauge => @otlp.Gauge
+    @metric.Counter =>
+      @meter.MetricKind::Sum(
+        temporality=@meter.Temporality::Cumulative,
+        monotonic=true,
+      )
+    @metric.Gauge => @meter.MetricKind::Gauge
     // A histogram with native buckets is an exponential histogram in OTLP: the same
     // buckets, indexed one lower. Its classic buckets, if it keeps them too, have no
     // place in that instrument and are left behind.
     @metric.Histogram =>
       if family.metrics.iter().any(point => point.value is Native(_)) {
-        @otlp.ExponentialHistogram(temporality=Cumulative)
+        @meter.MetricKind::ExponentialHistogram(
+          temporality=@meter.Temporality::Cumulative,
+        )
       } else {
-        @otlp.Histogram(temporality=Cumulative)
+        @meter.MetricKind::Histogram(temporality=@meter.Temporality::Cumulative)
       }
-    @metric.Summary => @otlp.Summary
-    @metric.Info => @otlp.Sum(temporality=Cumulative, monotonic=false)
-    @metric.StateSet => @otlp.Sum(temporality=Cumulative, monotonic=false)
-    @metric.Unknown => @otlp.Gauge
+    @metric.Summary => @meter.MetricKind::Summary
+    @metric.Info =>
+      @meter.MetricKind::Sum(
+        temporality=@meter.Temporality::Cumulative,
+        monotonic=false,
+      )
+    @metric.StateSet =>
+      @meter.MetricKind::Sum(
+        temporality=@meter.Temporality::Cumulative,
+        monotonic=false,
+      )
+    @metric.Unknown => @meter.MetricKind::Gauge
     // A gauge histogram counts up and down over buckets, which no OTLP instrument
     // describes; the compatibility table says to drop it rather than pretend.
     @metric.GaugeHistogram => return None
@@ -117,18 +131,18 @@ fn convert(
       attributes: attributes_of(point.labels),
       start: begin,
       time,
-      point: @otlp.AsDouble(0.0),
+      point: @meter.AsDouble(0.0),
       exemplars: exemplars_of(point.exemplars, time),
       flags: 0,
     }
     match point.value {
       @metric.Number(value) =>
-        points.push({ ..base, point: @otlp.AsDouble(value), })
+        points.push({ ..base, point: @meter.AsDouble(value), })
       @metric.Buckets(buckets~, sum~, count~) => {
         let (bounds, counts) = bucket_counts(buckets, count)
         points.push({
           ..base,
-          point: @otlp.Buckets(
+          point: @meter.Buckets(
             bounds~,
             counts~,
             sum~,
@@ -143,7 +157,7 @@ fn convert(
         let (negative_offset, negative_counts) = dense(sparse.negative)
         points.push({
           ..base,
-          point: @otlp.ExponentialBuckets(
+          point: @meter.Point::ExponentialBuckets(
             scale=sparse.schema,
             zero_count=sparse.zero_count,
             positive_offset~,
@@ -160,7 +174,7 @@ fn convert(
       @metric.Quantiles(quantiles~, sum~, count~) =>
         points.push({
           ..base,
-          point: @otlp.Quantiles(quantiles~, sum~, count~),
+          point: @meter.Quantiles(quantiles~, sum~, count~),
         })
       // One state set is one data point per state in OTLP, each carrying the state
       // it describes: a reader that sums the series gets the number of set states.
@@ -171,7 +185,7 @@ fn convert(
           points.push({
             ..base,
             attributes,
-            point: @otlp.AsDouble(if state.1 { 1.0 } else { 0.0 }),
+            point: @meter.AsDouble(if state.1 { 1.0 } else { 0.0 }),
           })
         }
     }

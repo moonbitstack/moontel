@@ -306,7 +306,7 @@ encoding and carrying the other. `otlp` ships the JSON one and nothing else: a p
 that sends JSON compiles neither a schema runtime nor a protobuf message.
 
 That is what `otlp/binary` is — the protocol's messages, generated from its own schema
-(`scripts/otlp-schema` is the pinned copy, `src/cmd/gen-otlp-proto` the generator), and
+(`scripts/otlp-schema` is the pinned copy, `src/cmd/proto` the generator), and
 the encoder that fills them in. Every field number in a body comes from the `.proto`
 file rather than from a writer that remembered it.
 
@@ -365,7 +365,7 @@ everything below a floor, or everything written inside a trace nobody sampled, a
 ask first with `enabled`. A record that names itself becomes a span event through
 `SpanEvents`, and a `Fanout` sends the same record to several sinks at once.
 
-`log/moonlog_bridge` does the same for lines a program already writes through a
+`log/bridge` does the same for lines a program already writes through a
 structured logger: the level, the fields and the caller's file and line become a record.
 
 ## Metrics

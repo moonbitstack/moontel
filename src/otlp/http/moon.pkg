@@ -5,12 +5,8 @@ import {
   "moonbitstack/moontel/otlp",
   "moonbitstack/moonfetch",
   "moonbitstack/moonzip/gzip",
+  "moonbitstack/moonzip/zstd",
 }
-
-// A connection is the one thing this package needs and the JavaScript backends do
-// not have: the HTTP client it is built on compiles for native and wasm only, so
-// this file does too, and so does its test. Encoding, batching and retrying stay
-// available everywhere.
 
 options(
   targets: {
@@ -18,8 +14,5 @@ options(
     "transport_wbtest.mbt": [ "native", "wasm" ],
   },
 )
-
-// The imports above belong to `transport.mbt`, which the JavaScript backends leave
-// out, so they would be reported as unused there.
 
 warnings = "-29"
