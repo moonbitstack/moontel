@@ -1,6 +1,6 @@
 name = "moonbitstack/moontel"
 
-version = "0.6.0"
+version = "0.6.1"
 
 readme = "README.md"
 
@@ -73,6 +73,7 @@ import {
   "moonbitstack/moonzip@0.9.0",
   "moonbitstack/moonp8s@0.5.0",
   "moonbitstack/moonjson@0.8.0",
+  "moonbitstack/moonknob@0.5.0",
   "moonbitstack/moonrpc@0.26.2",
   "moonbitstack/moonhttp@0.20.0",
   "moonbitstack/moonproto@0.5.0",

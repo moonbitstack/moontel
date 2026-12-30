@@ -163,3 +163,47 @@ pub fn tail_buffer_bound(
     active
   }
 }
+
+///|
+/// 11. W3C Baggage member count never exceeds 180 entries.
+pub fn clamp_baggage_members(
+  count : Int32,
+) -> Int32 where {
+  proof_require: count >= 0,
+  proof_ensure: r => r >= 0 && r <= 180,
+} {
+  if count > 180 {
+    180
+  } else {
+    count
+  }
+}
+
+///|
+/// 12. Exponential histogram scale downshift stays within `[-10, 20]` and is monotonic non-increasing.
+pub fn downshift_exp_scale(
+  scale : Int32,
+  delta : Int32,
+) -> Int32 where {
+  proof_require: scale >= -10 && scale <= 20 && delta >= 0 && delta <= 30,
+  proof_ensure: r => r >= -10 && r <= 20 && r <= scale,
+} {
+  let next = scale - delta
+  if next < -10 {
+    -10
+  } else {
+    next
+  }
+}
+
+///|
+/// 13. Metric span duration is non-negative when `end_tick >= start_tick`.
+pub fn span_duration_nonneg(
+  start_tick : Int32,
+  end_tick : Int32,
+) -> Int32 where {
+  proof_require: start_tick >= 0 && end_tick >= start_tick,
+  proof_ensure: r => r >= 0 && start_tick + r == end_tick,
+} {
+  end_tick - start_tick
+}
